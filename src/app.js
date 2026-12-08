@@ -2454,10 +2454,16 @@ function renderLinkStatus(ok, detail) {
 }
 
 // Envía el estado completo (llamadas, unidades, BOLOs) al bot.
+// El bot puede tardar en "despertar" (hosting gratuito), así que esperamos
+// hasta 45 s y reintentamos con espera creciente si no responde.
+const LINK_PUSH_TIMEOUT = 45000;
+let linkRetryTimer = null;
+let linkFailCount = 0;
+
 async function linkPush() {
   if (!linkCfg.url || !linkCfg.key) return false;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 6000);
+  const timer = setTimeout(() => ctrl.abort(), LINK_PUSH_TIMEOUT);
   try {
     const res = await fetch(linkCfg.url + '/cad/snapshot', {
       method: 'POST',
@@ -2466,14 +2472,28 @@ async function linkPush() {
       signal: ctrl.signal,
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
+    linkFailCount = 0;
+    if (linkRetryTimer) { clearTimeout(linkRetryTimer); linkRetryTimer = null; }
     renderLinkStatus(true);
     return true;
   } catch (err) {
+    linkFailCount++;
     renderLinkStatus(false, err.name === 'AbortError' ? 'sin respuesta' : err.message);
+    scheduleLinkRetry();
     return false;
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Si falla (por ejemplo, el bot estaba dormido), reintenta solo.
+function scheduleLinkRetry() {
+  if (!linkCfg.url || !linkCfg.key || linkRetryTimer) return;
+  const delay = Math.min(15000 * linkFailCount, 60000);
+  linkRetryTimer = setTimeout(() => {
+    linkRetryTimer = null;
+    linkPush();
+  }, delay);
 }
 
 // Pequeña espera para agrupar varios cambios seguidos y no saturar al bot.
@@ -3586,7 +3606,7 @@ function dispararPanico(noteArg) {
 // 20. Arranque
 // ============================================================
 
-function init() {
+async function init() {
   loadDb();
   populateSelects();
   wireForms();
@@ -3611,7 +3631,7 @@ function init() {
   wireLogin();
   preloadPttSound();
 
-  loadLinkPrefs();
+  await loadLinkPrefs();
   wireLink();
 
   renderAll();
@@ -3619,6 +3639,10 @@ function init() {
   renderMembers([]);
 
   linkPushSoon(); // si hay enlace configurado, el bot recibe el estado al arrancar
+  // Latido: mantiene el bot al día y despierta el hosting si estaba dormido.
+  setInterval(() => {
+    if (linkCfg.url && linkCfg.key && !document.hidden) linkPush();
+  }, 90000);
   setTimeout(() => syncWebCitizens({ silent: true }), 1500); // importar DNI web
 }
 
