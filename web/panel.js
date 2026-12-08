@@ -315,10 +315,10 @@
   const SOCIAL_FOLLOWS_KEY = 'rla_social_follows_v1';
   const WORK_KEY = 'rla_work_applied_v1';
   const WORK_APPLICATIONS_KEY = 'rla_work_applications_v1';
-  const BANK_KEY = 'rla_bank_v1';
+  const BANK_KEY = 'rla_bank_v2';
   const MERCADO_KEY = 'rla_mercado_v1';
-  const CRYPTO_KEY = 'rla_crypto_v1';
-  const WHATSAPP_KEY = 'rla_whatsapp_v1';
+  const CRYPTO_KEY = 'rla_crypto_v2';
+  const WHATSAPP_KEY = 'rla_whatsapp_v2';
   const WA_CODES_KEY = 'rla_whatsapp_codes_v1';
   const ONION_CONTACTS_KEY = 'rla_onion_contacts_v1';
 
@@ -645,9 +645,7 @@
         tone: 'red',
         status: 'En línea · Emergencias',
         messages: [
-          { from: 'them', text: 'Central 911. ¿Cuál es su emergencia?', time: '12:04' },
-          { from: 'me', text: 'Hola, necesito reportar un vehículo sospechoso en Mission Row.', time: '12:05' },
-          { from: 'them', text: 'Recibido. Una unidad fue notificada y se dirige al sector. Mantenga la línea.', time: '12:06' },
+          { from: 'them', text: 'Central 911. Escribí tu emergencia con nombre y ubicación, y un operador la va a registrar en el CAD.', time: '—' },
         ],
       },
       {
@@ -657,7 +655,7 @@
         tone: 'teal',
         status: 'En línea · Soporte',
         messages: [
-          { from: 'them', text: 'Bienvenido a RLA Soporte. Si tenés un problema con tu DNI o licencia, contanos acá.', time: '11:20' },
+          { from: 'them', text: 'Bienvenido a RLA Soporte. Si tenés un problema con tu DNI o licencia, contanos acá.', time: '—' },
         ],
       },
       {
@@ -665,9 +663,9 @@
         name: 'LAPD Reclutamiento',
         initials: 'LAPD',
         tone: 'blue',
-        status: 'Últ. vez hoy',
+        status: 'Canal oficial',
         messages: [
-          { from: 'them', text: 'Las postulaciones para el LAPD están abiertas. Revisá los requisitos en RLA Work.', time: 'Ayer' },
+          { from: 'them', text: 'Las postulaciones para el LAPD están abiertas. Revisá los requisitos en RLA Work.', time: '—' },
         ],
       },
       {
@@ -675,20 +673,9 @@
         name: 'RLA Store',
         initials: 'RLA',
         tone: 'orange',
-        status: 'En línea · Pedidos',
+        status: 'Canal oficial',
         messages: [
-          { from: 'them', text: 'Tu pedido de la RLA Store está listo. Podés retirarlo en el centro de la ciudad.', time: 'Ayer' },
-        ],
-      },
-      {
-        id: 'familia',
-        name: 'Familia',
-        initials: 'F',
-        tone: 'green',
-        status: 'En línea',
-        messages: [
-          { from: 'them', text: '¿Nos vemos en el centro más tarde?', time: '10:12' },
-          { from: 'me', text: 'Dale, nos vemos en la plaza.', time: '10:14' },
+          { from: 'them', text: 'Consultas de pedidos de la RLA Store. Los pedidos reales aparecen en tu cuenta.', time: '—' },
         ],
       },
     ];
@@ -740,42 +727,34 @@
 
   function defaultAssets() {
     return [
-      { id: 'btc', name: 'Bitcoin', ticker: 'BTC', price: 67240, balance: 0.018, change: '+2.41%', tone: 'btc' },
-      { id: 'eth', name: 'Ethereum', ticker: 'ETH', price: 3480, balance: 0.42, change: '+1.18%', tone: 'eth' },
-      { id: 'sol', name: 'Solana', ticker: 'SOL', price: 172.4, balance: 6.4, change: '-0.64%', tone: 'sol' },
-      { id: 'rla', name: 'RLA Coin', ticker: 'RLA', price: 1, balance: 320, change: '+8.02%', tone: 'rla' },
+      { id: 'btc', name: 'Bitcoin', ticker: 'BTC', price: 67240, balance: 0, change: '+0.00%', tone: 'btc' },
+      { id: 'eth', name: 'Ethereum', ticker: 'ETH', price: 3480, balance: 0, change: '+0.00%', tone: 'eth' },
+      { id: 'sol', name: 'Solana', ticker: 'SOL', price: 172.4, balance: 0, change: '+0.00%', tone: 'sol' },
+      { id: 'rla', name: 'RLA Coin', ticker: 'RLA', price: 1, balance: 0, change: '+0.00%', tone: 'rla' },
     ];
   }
 
   function defaultCryptoTransactions() {
-    const now = Date.now();
-    return [
-      { id: 'ctx-airdrop', type: 'receive', assetId: 'btc', ticker: 'BTC', units: 0.018, usd: 1210.32, ts: now - 86400000 * 21, note: 'Airdrop de bienvenida' },
-      { id: 'ctx-eth', type: 'receive', assetId: 'eth', ticker: 'ETH', units: 0.42, usd: 1461.6, ts: now - 86400000 * 14, note: 'Airdrop de bienvenida' },
-      { id: 'ctx-sol', type: 'receive', assetId: 'sol', ticker: 'SOL', units: 6.4, usd: 1103.36, ts: now - 86400000 * 9, note: 'Airdrop de bienvenida' },
-      { id: 'ctx-rla', type: 'receive', assetId: 'rla', ticker: 'RLA', units: 320, usd: 320, ts: now - 86400000 * 4, note: 'Airdrop de bienvenida' },
-    ];
+    return [];
   }
 
   function defaultBank() {
-    const now = Date.now();
-    const day = 86400000;
+    const user = currentUser() || {};
+    const c = state.citizen;
+    const name = (c && c.name) || user.displayName || user.username || 'Ciudadano';
+    const dniDigits = String((c && c.dni) || '').replace(/\D/g, '');
+    const last4 = (dniDigits.slice(-4) || '0000').padStart(4, '0');
     return {
       seeded: true,
+      holder: name,
       accounts: [
-        { id: 'checking', name: 'Cuenta de cheques', last4: '4821', balance: 24850.5, kind: 'checking' },
-        { id: 'savings', name: 'Ahorros', last4: '9034', balance: 7850, kind: 'savings' },
+        { id: 'checking', name: 'Cuenta de cheques', last4, balance: 0, kind: 'checking' },
+        { id: 'savings', name: 'Ahorros', last4, balance: 0, kind: 'savings' },
       ],
       cards: [
-        { id: 'cash', name: 'Cash Rewards', last4: '1188', color: 'red', limit: 5000, balance: 640.2, status: 'active' },
+        { id: 'cash', name: 'Cash Rewards', last4, color: 'red', limit: 5000, balance: 0, status: 'active' },
       ],
-      transactions: [
-        { id: 'btx-payroll', account: 'checking', type: 'deposit', amount: 4250, title: 'Depósito de nómina', detail: 'RLA Systems · Nómina quincenal', ts: now - day * 2 },
-        { id: 'btx-market', account: 'checking', type: 'payment', amount: -129.99, title: 'MercadoLibre', detail: 'Compra en la ciudad', ts: now - day * 3 },
-        { id: 'btx-save', account: 'checking', type: 'transfer', amount: -1500, title: 'Transferencia a Ahorros', detail: 'Ahorro programado', ts: now - day * 5 },
-        { id: 'btx-interest', account: 'savings', type: 'deposit', amount: 12.4, title: 'Intereses de la cuenta', detail: 'Bank of America · roleplay', ts: now - day * 7 },
-        { id: 'btx-card', account: 'checking', type: 'payment', amount: -220, title: 'Pago de tarjeta', detail: 'Cash Rewards •••• 1188', ts: now - day * 8 },
-      ],
+      transactions: [],
     };
   }
 

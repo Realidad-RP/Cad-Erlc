@@ -9,6 +9,7 @@
 const { app, BrowserWindow, session, ipcMain, globalShortcut, screen } = require('electron');
 const path = require('path');
 const os = require('os');
+const fs = require('fs');
 const { spawn } = require('child_process');
 
 let mainWindow = null;
@@ -485,6 +486,29 @@ function setupOverlayIPC() {
   });
 }
 
+// ---------------- Enlace CAD ↔ bot: valores locales de esta PC ----------------
+// La dirección y la clave del bot NO van en el repositorio ni en el .exe.
+// Se leen de un archivo local del usuario (link.config.json) para que, en la
+// PC del propietario, el CAD se enlace solo la primera vez.
+function readLinkDefaults() {
+  try {
+    const file = path.join(app.getPath('userData'), 'link.config.json');
+    if (!fs.existsSync(file)) return null;
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!raw || !raw.url) return null;
+    return {
+      url: String(raw.url).trim().replace(/\/+$/, ''),
+      key: String(raw.key || '').trim(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function setupLinkConfigIPC() {
+  ipcMain.handle('link-defaults', () => readLinkDefaults());
+}
+
 // ---------------- Ciclo de vida de la app ----------------
 app.whenReady().then(() => {
   setupPermissions();
@@ -493,6 +517,7 @@ app.whenReady().then(() => {
   setupRadioServerIPC();
   setupErlcIPC();
   setupOverlayIPC();
+  setupLinkConfigIPC();
   createSplash();
   createWindow();
 

@@ -23,6 +23,9 @@ contextBridge.exposeInMainWorld('cadNative', {
   // ---- API oficial de ER:LC (servidor en vivo) ----
   erlcRequest: (payload) => ipcRenderer.invoke('erlc-request', payload),
 
+  // ---- Enlace con el bot de Discord (valores locales de esta PC) ----
+  getLinkDefaults: () => ipcRenderer.invoke('link-defaults'),
+
   // ---- Radio flotante sobre el juego (overlay) ----
   overlayToggle: () => ipcRenderer.invoke('overlay-toggle'),
   overlaySend: (state) => ipcRenderer.send('overlay-state', state),

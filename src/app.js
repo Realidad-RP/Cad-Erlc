@@ -2395,11 +2395,34 @@ const LINK_PREFS_KEY = 'cad-erlc-link-prefs';
 let linkCfg = { url: '', key: '' };
 let linkTimer = null;
 
-function loadLinkPrefs() {
+async function loadLinkPrefs() {
   try { linkCfg = Object.assign(linkCfg, JSON.parse(localStorage.getItem(LINK_PREFS_KEY) || '{}')); } catch {}
-  $('#link-url').value = linkCfg.url || '';
-  $('#link-key').value = linkCfg.key || '';
-  if (linkCfg.url) renderLinkStatus();
+
+  // Si esta PC todavía no tiene un enlace guardado, usa los valores locales
+  // que el proceso principal lee de userData/link.config.json (nunca del repo).
+  let fromDefaults = false;
+  if (!linkCfg.url && !linkCfg.key && window.cadNative && cadNative.getLinkDefaults) {
+    try {
+      const defs = await cadNative.getLinkDefaults();
+      if (defs && defs.url) {
+        linkCfg = { url: defs.url, key: defs.key || '' };
+        try { localStorage.setItem(LINK_PREFS_KEY, JSON.stringify(linkCfg)); } catch {}
+        fromDefaults = true;
+      }
+    } catch {}
+  }
+
+  const urlEl = $('#link-url');
+  const keyEl = $('#link-key');
+  if (urlEl) urlEl.value = linkCfg.url || '';
+  if (keyEl) keyEl.value = linkCfg.key || '';
+  if (linkCfg.url) {
+    renderLinkStatus();
+    if (fromDefaults) {
+      flash('🔗 Enlace con el bot configurado automáticamente.');
+      linkPushSoon();
+    }
+  }
 }
 
 function saveLinkPrefs() {
