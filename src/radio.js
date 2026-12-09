@@ -20,14 +20,33 @@
   // Canales de ejemplo (se muestran cuando no hay conexión; el servidor envía los reales)
   const DEFAULT_CHANNELS = [
     { name: 'Despacho Central',     department: null,       private: false, category: 'Central' },
-    { name: 'Policía (LCPD)',       department: 'LCPD',     private: false, category: 'Departamentos' },
-    { name: 'Highway Patrol (CHP)', department: 'CHP',      private: false, category: 'Departamentos' },
+    { name: 'Los Angeles (LCPD)',   department: 'LCPD',     private: false, category: 'Departamentos' },
+    { name: 'Miami Police (MPD)',   department: 'MPD',      private: false, category: 'Departamentos' },
     { name: 'Bomberos/EMS (LCFD)',  department: 'LCFD',     private: false, category: 'Departamentos' },
+    { name: 'Miami Fire (MFD)',     department: 'MFD',      private: false, category: 'Departamentos' },
     { name: 'Transporte (DOT)',     department: 'DOT',      private: false, category: 'Departamentos' },
     { name: 'Central 9-1-1',        department: 'DISPATCH', private: false, category: 'Departamentos' },
     { name: 'Táctico 1',            department: null,       private: false, category: 'Operaciones' },
     { name: 'Táctico 2',            department: null,       private: false, category: 'Operaciones' },
   ];
+
+  // Quita cualquier rastro de Highway Patrol (CHP) y asegura Miami Police/Fire,
+  // incluso si el servidor conserva canales viejos guardados en disco.
+  function normalizeChannels(list) {
+    const isChp = (c) => /highway|\bchp\b/i.test(String(c && c.name || '')) || (c && c.department === 'CHP');
+    const out = (Array.isArray(list) ? list : []).map((c) => {
+      if (isChp(c)) return Object.assign({}, c, { name: 'Miami Police (MPD)', department: 'MPD' });
+      if (c && c.department === 'CHP') return Object.assign({}, c, { department: 'MPD' });
+      return c;
+    }).filter(Boolean);
+    if (!out.some((c) => /miami fire|\bmfd\b/i.test(String(c && c.name || '')) || c.department === 'MFD')) {
+      out.push({ name: 'Miami Fire (MFD)', department: 'MFD', private: false, category: 'Departamentos' });
+    }
+    if (!out.some((c) => /miami police|\bmpd\b/i.test(String(c && c.name || '')) || c.department === 'MPD')) {
+      out.push({ name: 'Miami Police (MPD)', department: 'MPD', private: false, category: 'Departamentos' });
+    }
+    return out;
+  }
 
   // Caché de canales: si el servidor se reinicia y olvida los canales creados,
   // la primera app que se conecte se los devuelve automáticamente.
@@ -63,6 +82,15 @@
     relaySilentGain: null,
     relayOutGain: null,
     relayNextTime: 0,
+    // "Hablar a todos": audio que se retransmite a todos los canales.
+    broadcastActive: false,
+    broadcastCtx: null,
+    broadcastSource: null,
+    broadcastProcessor: null,
+    broadcastSilentGain: null,
+    broadcastOutCtx: null,
+    broadcastOutGain: null,
+    broadcastNextTime: 0,
     settings: { pttKey: 'V', pttMode: 'hold', volume: 1, micDeviceId: '', outputDeviceId: '' },
     onEvent: null,
   };
@@ -192,6 +220,8 @@
     state.members.clear();
     state.userlist = [];
     state.isOwner = false;
+    state.broadcastActive = false;
+    stopBroadcastCapture();
     resetRelay();
     closeAllPeers();
     if (!silent) emit('disconnected');
@@ -206,7 +236,7 @@
         state.isOwner = state.role === 'Propietario';
         state.ownerExists = !!msg.ownerExists;
         state.ownerName = msg.ownerName || null;
-        if (Array.isArray(msg.channels) && msg.channels.length) state.channels = msg.channels;
+        if (Array.isArray(msg.channels) && msg.channels.length) state.channels = normalizeChannels(msg.channels);
         // El servidor puede enviar STUN/TURN configurados (para internet)
         if (Array.isArray(msg.iceServers) && msg.iceServers.length) {
           state.iceServers = msg.iceServers;
@@ -282,9 +312,18 @@
         break;
 
       case 'channels':
-        state.channels = msg.channels || [];
+        state.channels = normalizeChannels(msg.channels || []);
         writeChannelCache(state.channels);
         emit('channels', state.channels);
+        break;
+
+      // Audio de "Hablar a todos": llega de cualquier canal y se reproduce acá.
+      case 'broadcast-audio':
+        handleBroadcastAudio(msg);
+        break;
+
+      case 'broadcast-talking':
+        emit('broadcast-in', { name: msg.name || 'Alguien', talking: !!msg.talking });
         break;
 
       // El servidor avisa que este canal pasó a modo compatibilidad (el audio
@@ -402,8 +441,8 @@
   // este modo: el micrófono se convierte a PCM 16 kHz y el servidor lo
   // retransmite a los demás por el mismo WebSocket que ya está conectado.
 
-  function downsampleToPcm16(input, inputRate) {
-    const target = 16000;
+  function downsampleToPcm16(input, inputRate, targetRate) {
+    const target = targetRate || 16000;
     const ratio = inputRate / target;
     const length = Math.max(1, Math.floor(input.length / ratio));
     const out = new Int16Array(length);
@@ -553,6 +592,131 @@
     if (when < now + 0.02) when = now + 0.02;
     src.start(when);
     state.relayNextTime = when + audioBuffer.duration;
+  }
+
+  // ---------------- Hablar a TODOS los canales ----------------
+  // El micrófono se manda por el WebSocket como PCM 8 kHz y el servidor lo
+  // reenvía a todos los conectados, sin importar en qué canal estén.
+  function pcm16ToBase64(pcm) {
+    const bytes = new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength);
+    let bin = '';
+    const step = 0x8000;
+    for (let i = 0; i < bytes.length; i += step) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    }
+    return btoa(bin);
+  }
+
+  function base64ToPcm16(b64) {
+    const bin = atob(String(b64 || ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Int16Array(bytes.buffer, 0, Math.floor(bytes.length / 2));
+  }
+
+  function ensureBroadcastPlayer() {
+    if (state.broadcastOutCtx) return true;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return false;
+    const ctx = new Ctx();
+    const out = ctx.createGain();
+    out.gain.value = state.settings.volume;
+    out.connect(ctx.destination);
+    state.broadcastOutCtx = ctx;
+    state.broadcastOutGain = out;
+    state.broadcastNextTime = 0;
+    if (ctx.setSinkId) ctx.setSinkId(state.settings.outputDeviceId || 'default').catch(() => {});
+    if (ctx.state === 'suspended') { try { ctx.resume(); } catch {} }
+    return true;
+  }
+
+  function handleBroadcastAudio(msg) {
+    if (!ensureBroadcastPlayer()) return;
+    const pcm = base64ToPcm16(msg && msg.data);
+    if (!pcm.length) return;
+    const ctx = state.broadcastOutCtx;
+    const buffer = ctx.createBuffer(1, pcm.length, 8000);
+    const channel = buffer.getChannelData(0);
+    for (let i = 0; i < pcm.length; i++) channel[i] = pcm[i] / 32768;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(state.broadcastOutGain);
+    const now = ctx.currentTime;
+    let when = state.broadcastNextTime;
+    if (!when || when < now - 0.3 || when > now + 1.2) when = now + 0.08;
+    if (when < now + 0.02) when = now + 0.02;
+    src.start(when);
+    state.broadcastNextTime = when + buffer.duration;
+  }
+
+  async function startBroadcastCapture() {
+    if (state.broadcastCtx) return true;
+    if (!state.connected) return false;
+    if (!state.localStream) {
+      const okMic = await ensureMic();
+      if (!okMic) return false;
+    }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return false;
+    const ctx = new Ctx();
+    const source = ctx.createMediaStreamSource(state.localStream);
+    const processor = ctx.createScriptProcessor(4096, 1, 1);
+    const silent = ctx.createGain();
+    silent.gain.value = 0;
+    source.connect(processor);
+    processor.connect(silent);
+    silent.connect(ctx.destination);
+    processor.onaudioprocess = (event) => {
+      if (!state.broadcastActive || !state.connected) return;
+      const pcm = downsampleToPcm16(event.inputBuffer.getChannelData(0), ctx.sampleRate, 8000);
+      if (state.ws && state.ws.readyState === 1) {
+        send({ type: 'broadcast-audio', data: pcm16ToBase64(pcm) });
+      }
+    };
+    state.broadcastCtx = ctx;
+    state.broadcastSource = source;
+    state.broadcastProcessor = processor;
+    state.broadcastSilentGain = silent;
+    if (ctx.state === 'suspended') {
+      try { await ctx.resume(); } catch {}
+    }
+    return true;
+  }
+
+  function stopBroadcastCapture() {
+    try { if (state.broadcastProcessor) state.broadcastProcessor.disconnect(); } catch {}
+    try { if (state.broadcastSource) state.broadcastSource.disconnect(); } catch {}
+    try { if (state.broadcastSilentGain) state.broadcastSilentGain.disconnect(); } catch {}
+    try { if (state.broadcastCtx) state.broadcastCtx.close(); } catch {}
+    state.broadcastCtx = null;
+    state.broadcastSource = null;
+    state.broadcastProcessor = null;
+    state.broadcastSilentGain = null;
+  }
+
+  async function broadcastDown() {
+    if (state.broadcastActive) return;
+    if (!state.connected) {
+      emit('error', 'Conectate al radio para hablar a todos.');
+      return;
+    }
+    const ok = await startBroadcastCapture();
+    if (!ok) return;
+    state.broadcastActive = true;
+    ensureBroadcastPlayer();
+    for (const t of state.localStream.getAudioTracks()) t.enabled = true;
+    send({ type: 'broadcast-talking', talking: true });
+    emit('broadcast', true);
+  }
+
+  function broadcastUp() {
+    if (!state.broadcastActive) return;
+    state.broadcastActive = false;
+    if (state.localStream && !state.pttActive) {
+      for (const t of state.localStream.getAudioTracks()) t.enabled = false;
+    }
+    send({ type: 'broadcast-talking', talking: false });
+    emit('broadcast', false);
   }
 
   // ---------------- Conexiones de audio (WebRTC) ----------------
@@ -728,6 +892,7 @@
   function setVolume(v) {
     state.settings.volume = v;
     if (state.relayOutGain) state.relayOutGain.gain.value = v;
+    if (state.broadcastOutGain) state.broadcastOutGain.gain.value = v;
     for (const entry of state.peers.values()) {
       if (entry.audio) entry.audio.volume = v;
     }
@@ -768,6 +933,9 @@
     const id = state.settings.outputDeviceId || 'default';
     if (state.relayCtx && state.relayCtx.setSinkId) {
       state.relayCtx.setSinkId(id).catch(() => {});
+    }
+    if (state.broadcastOutCtx && state.broadcastOutCtx.setSinkId) {
+      state.broadcastOutCtx.setSinkId(id).catch(() => {});
     }
     for (const entry of state.peers.values()) {
       if (entry.audio && entry.audio.setSinkId) {
@@ -865,6 +1033,8 @@
     restoreRoles,
     pttDown,
     pttUp,
+    broadcastDown,
+    broadcastUp,
     requestRelay: (reason) => requestRelay(reason || 'Activado manualmente.'),
     enableRelay: (reason) => enableRelay(reason || 'Activado manualmente.'),
     setSettings,

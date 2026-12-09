@@ -275,7 +275,7 @@
     bank: { name: 'Bank of America', subtitle: 'Banca', iconClass: 'ico-bank', iconSvg: ICONS.bank, w: 980, h: 700, minW: 660, minH: 460, storeCat: 'finanzas', storeDesc: 'Consultá tu cuenta, movimientos y multas pendientes desde Bank of America.', rating: 4.6, downloads: '10K', keywords: 'banco bank of america bofa cuenta finanzas dinero multas', render: renderBankApp, refreshOnData: true },
     mercado: { name: 'MercadoLibre', subtitle: 'Marketplace', iconClass: 'ico-mercado', iconSvg: ICONS.mercado, w: 1040, h: 700, minW: 680, minH: 460, storeCat: 'utilidades', storeDesc: 'Comprá artículos para tu personaje: tecnología, repuestos, uniformes y más.', rating: 4.4, downloads: '6.1K', keywords: 'mercadolibre mercado comprar tienda productos carrito', render: renderMercadoApp },
     social: { name: 'RLA Social', subtitle: 'Comunidad', iconClass: 'ico-social', iconSvg: ICONS.social, w: 980, h: 700, minW: 660, minH: 460, storeCat: 'social', storeDesc: 'La red social de Los Angeles. Seguí a las cuentas oficiales y compartí con la ciudad.', rating: 4.9, downloads: '14K', keywords: 'social red twitter posts comunidad rla', render: renderSocialApp },
-    work: { name: 'RLA Work', subtitle: 'Empleos', iconClass: 'ico-work', iconSvg: ICONS.work, w: 980, h: 690, minW: 660, minH: 460, storeCat: 'social', storeDesc: 'Encontrá trabajo en el LAPD, CHP, LAFD, comercios y empresas de la ciudad.', rating: 4.7, downloads: '5.9K', keywords: 'trabajo empleo work curriculum lapd chp lafd', render: renderWorkApp },
+    work: { name: 'RLA Work', subtitle: 'Empleos', iconClass: 'ico-work', iconSvg: ICONS.work, w: 980, h: 690, minW: 660, minH: 460, storeCat: 'social', storeDesc: 'Encontrá trabajo en el LCPD, Miami Police, bomberos, comercios y empresas de la ciudad.', rating: 4.7, downloads: '5.9K', keywords: 'trabajo empleo work curriculum lcpd mpd mfd lcfd miami', render: renderWorkApp },
     onion: { name: 'Onion', subtitle: 'Navegador privado', iconClass: 'ico-onion', iconSvg: ICONS.onion, w: 940, h: 660, minW: 620, minH: 440, storeCat: 'explorar', storeDesc: 'Navegador anónimo de roleplay. Explorá sitios de la red Onion simulada.', rating: 4.3, downloads: '3.2K', keywords: 'onion navegador privado anonimo tor', render: renderOnionApp },
     vps: { name: 'VPS Manager', subtitle: 'Servidores', iconClass: 'ico-vps', iconSvg: ICONS.vps, w: 1000, h: 690, minW: 660, minH: 460, storeCat: 'explorar', storeDesc: 'Monitoreá los servidores de RLA Systems: web, bot, CAD y radio.', rating: 4.6, downloads: '2.8K', keywords: 'vps servidores terminal consola cpu ram', render: renderVpsApp },
     crypto: { name: 'Crypto Wallet', subtitle: 'Billetera', iconClass: 'ico-crypto', iconSvg: ICONS.crypto, w: 900, h: 660, minW: 600, minH: 440, storeCat: 'explorar', storeDesc: 'Billetera de criptomonedas de roleplay con tu portafolio y movimientos.', rating: 4.2, downloads: '2.4K', keywords: 'crypto wallet bitcoin ethereum solana billetera', render: renderCryptoApp },
@@ -373,6 +373,9 @@
     waDeleteConfirm: false,
     waCodeDraft: '',
     waCodeError: '',
+    waServerCode: '',
+    waDirectory: [],
+    waContactsLoaded: false,
     mlQuery: '',
     mlCategory: 'todas',
     mlCart: [],
@@ -514,7 +517,10 @@
     if (!Array.isArray(state.bank.transactions)) state.bank.transactions = [];
 
     const savedMercado = readJSON(MERCADO_KEY, null);
-    state.mlCart = savedMercado && Array.isArray(savedMercado.cart) ? savedMercado.cart.filter((i) => i && i.id) : [];
+    const mlCatalogIds = new Set(defaultMlProducts().map((p) => p.id));
+    state.mlCart = savedMercado && Array.isArray(savedMercado.cart)
+      ? savedMercado.cart.filter((i) => i && i.id && mlCatalogIds.has(i.id))
+      : [];
     state.mlOrders = savedMercado && Array.isArray(savedMercado.orders) ? savedMercado.orders : [];
 
     const savedWhatsapp = readJSON(WHATSAPP_KEY, null);
@@ -607,8 +613,116 @@
   }
 
   function myWhatsappCode() {
+    if (state.waServerCode) return state.waServerCode;
     const user = currentUser() || {};
     return waCodeFor(user.username || 'ciudadano');
+  }
+
+  // ---------------- WhatsApp real (servidor del bot) ----------------
+  function waApi(pathname, opts) {
+    const app = LR();
+    if (!app || !app.Auth || !app.Auth.token) return Promise.reject(new Error('Iniciá sesión para chatear.'));
+    return app.Auth.api(pathname, opts);
+  }
+
+  function waTimeFromTs(ts) {
+    const n = Number(ts);
+    if (!n) return '—';
+    return new Date(n).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function ensureServerChat(contact) {
+    const id = 'u:' + contact.username;
+    const name = contact.alias || contact.name || contact.username;
+    let chat = state.waChats.find((c) => c.id === id);
+    if (!chat) {
+      chat = {
+        id,
+        name,
+        initials: initials(name),
+        tone: 'blue',
+        status: 'Cuenta real · ' + contact.code,
+        code: contact.code,
+        peer: contact.username,
+        server: true,
+        messages: [],
+      };
+      state.waChats.push(chat);
+    } else {
+      chat.peer = contact.username;
+      chat.code = contact.code;
+      chat.server = true;
+      if (contact.alias) { chat.name = contact.alias; chat.initials = initials(contact.alias); }
+    }
+    return chat;
+  }
+
+  async function waLoadServerContacts() {
+    if (!LR() || !LR().Auth || !LR().Auth.token) return false;
+    try {
+      const d = await waApi('/citizen/chat/contacts');
+      state.waServerCode = d.code || '';
+      state.waDirectory = Array.isArray(d.directory) ? d.directory : [];
+      (d.contacts || []).forEach(ensureServerChat);
+      state.waContactsLoaded = true;
+      saveWhatsapp();
+      return true;
+    } catch (err) {
+      state.waContactsLoaded = false;
+      return false;
+    }
+  }
+
+  async function waLoadThread(chat, opts) {
+    if (!chat || !chat.server || !chat.peer) return;
+    try {
+      const d = await waApi('/citizen/chat/thread?with=' + encodeURIComponent(chat.peer));
+      const msgs = (d.messages || []).map((m) => ({
+        from: m.from === 'me' ? 'me' : 'them',
+        text: m.text,
+        time: waTimeFromTs(m.ts),
+      }));
+      const changed = JSON.stringify(chat.messages) !== JSON.stringify(msgs);
+      chat.messages = msgs;
+      saveWhatsapp();
+      if (changed && !(opts && opts.silent)) {
+        refreshApp('whatsapp', true);
+        mountWhatsappApp();
+      }
+    } catch (err) { /* se reintenta en el próximo sondeo */ }
+  }
+
+  async function waSendServer(chat, text) {
+    chat.messages.push({ from: 'me', text, time: nowTime() });
+    saveWhatsapp();
+    refreshApp('whatsapp', true);
+    mountWhatsappApp();
+    try {
+      await waApi('/citizen/chat/send', { method: 'POST', json: { to: chat.peer, text } });
+      await waLoadThread(chat, { silent: true });
+      refreshApp('whatsapp', true);
+      mountWhatsappApp();
+    } catch (err) {
+      toast('No se pudo enviar: ' + (err.message || 'error de conexión.'));
+    }
+  }
+
+  let waPollTimer = null;
+  let waPollTicks = 0;
+  function waStartPolling() {
+    if (waPollTimer) return;
+    waPollTimer = setInterval(async () => {
+      if (!document.querySelector('.pc-wa')) return;
+      if (!state.waContactsLoaded) {
+        const ok = await waLoadServerContacts();
+        if (ok) { refreshApp('whatsapp', true); mountWhatsappApp(); }
+        return;
+      }
+      waPollTicks += 1;
+      const chat = state.waChats.find((c) => c.id === state.waChat);
+      if (chat && chat.server) await waLoadThread(chat, { silent: false });
+      if (waPollTicks % 6 === 0) await waLoadServerContacts();
+    }, 4000);
   }
 
   function normalizeWaCode(value) {
@@ -683,10 +797,10 @@
 
   function defaultMlProducts() {
     return [
-      { id: 'cafe', title: 'Café de especialidad Los Angeles 1 kg', cat: 'Hogar', price: 1800, emoji: '☕', rating: 4.8, shipping: 'Envío gratis', tag: 'Oferta', img: 'assets/ml-cafe.jpg' },
       { id: 'extintor', title: 'Extintor portátil para vehículo', cat: 'Hogar', price: 2200, emoji: '🧯', rating: 4.9, shipping: 'Envío gratis', tag: '', img: 'assets/ml-extintor.jpg' },
-      { id: 'chaleco', title: 'Chaleco táctico LAPD (roleplay)', cat: 'Vehículos', price: 4200, emoji: '🦺', rating: 4.7, shipping: 'Envío gratis', tag: '', img: 'assets/ml-chaleco.jpg' },
-      { id: 'uniforme', title: 'Uniforme CHP completo (roleplay)', cat: 'Vehículos', price: 6800, emoji: '👮', rating: 4.5, shipping: 'Envío gratis', tag: '', img: 'assets/ml-uniforme.jpg' },
+      { id: 'botiquin', title: 'Botiquín de primeros auxilios completo', cat: 'Salud', price: 3400, emoji: '🩹', rating: 4.8, shipping: 'Envío gratis', tag: '', img: 'assets/ml-botiquin.jpg' },
+      { id: 'chaleco', title: 'Chaleco táctico LCPD (roleplay)', cat: 'Equipamiento', price: 4200, emoji: '🦺', rating: 4.7, shipping: 'Envío gratis', tag: '', img: 'assets/ml-chaleco.jpg' },
+      { id: 'uniforme', title: 'Uniforme MPD Miami Police (roleplay)', cat: 'Equipamiento', price: 6800, emoji: '👮', rating: 4.5, shipping: 'Envío gratis', tag: 'Nuevo', img: 'assets/ml-uniforme.jpg' },
       { id: 'radio', title: 'Radio portátil Motorola de mano', cat: 'Tecnología', price: 8450, emoji: '📻', rating: 4.9, shipping: 'Envío gratis', tag: '', img: 'assets/ml-radio.jpg' },
       { id: 'camara', title: 'Cámara dash 4K para patrulla', cat: 'Tecnología', price: 9900, emoji: '📷', rating: 4.7, shipping: 'Envío gratis', tag: 'Nuevo', img: 'assets/ml-camara.jpg' },
       { id: 'gps', title: 'GPS SPOT Trace para vehículo', cat: 'Tecnología', price: 12999, emoji: '📡', rating: 4.8, shipping: 'Envío gratis', tag: 'Más vendido', img: 'assets/ml-gps.jpg' },
@@ -698,9 +812,10 @@
 
   function defaultJobs() {
     return [
-      { id: 'lapd', title: 'Oficial del LAPD', company: 'Los Angeles Police Department', initials: 'LAPD', tone: 'blue', location: 'Los Angeles, CA', type: 'Tiempo completo', salary: '$65.000 – $95.000', cat: 'Policía', text: 'Patrullaje, respuesta a emergencias y protección de la ciudad. Se valora experiencia previa en roleplay policial.' },
-      { id: 'chp', title: 'Oficial de CHP', company: 'California Highway Patrol', initials: 'CHP', tone: 'gold', location: 'Ruta 68, CA', type: 'Tiempo completo', salary: '$60.000 – $88.000', cat: 'Policía', text: 'Control de rutas, persecuciones y operativos de tránsito en las carreteras de Los Angeles.' },
-      { id: 'lafd', title: 'Paramédico / Bombero', company: 'Los Angeles Fire Department', initials: 'LAFD', tone: 'red', location: 'Los Angeles, CA', type: 'Tiempo completo', salary: '$55.000 – $80.000', cat: 'Emergencias', text: 'Atención de emergencias médicas, rescates y apoyo en incendios. Certificación de roleplay requerida.' },
+      { id: 'lcpd', title: 'Oficial del LCPD', company: 'Los Angeles Police Department', initials: 'LCPD', tone: 'blue', location: 'Los Angeles, CA', type: 'Tiempo completo', salary: '$65.000 – $95.000', cat: 'Policía', text: 'Patrullaje, respuesta a emergencias y protección de la ciudad. Se valora experiencia previa en roleplay policial.' },
+      { id: 'mpd', title: 'Oficial de Miami Police', company: 'Miami Police Department', initials: 'MPD', tone: 'blue', location: 'Miami, FL', type: 'Tiempo completo', salary: '$62.000 – $92.000', cat: 'Policía', text: 'Patrullaje en la nueva ciudad de Miami, control de tráfico y respuesta a emergencias junto al resto de unidades.' },
+      { id: 'lcfd', title: 'Paramédico / Bombero', company: 'Los Angeles Fire Department', initials: 'LCFD', tone: 'red', location: 'Los Angeles, CA', type: 'Tiempo completo', salary: '$55.000 – $80.000', cat: 'Emergencias', text: 'Atención de emergencias médicas, rescates y apoyo en incendios. Certificación de roleplay requerida.' },
+      { id: 'mfd', title: 'Bombero de Miami Fire', company: 'Miami Fire Rescue', initials: 'MFD', tone: 'red', location: 'Miami, FL', type: 'Tiempo completo', salary: '$54.000 – $78.000', cat: 'Emergencias', text: 'Rescates, incendios y emergencias médicas en Miami. Trabajo coordinado con MPD y el despacho central.' },
       { id: 'mecanico', title: 'Mecánico en Grove Street', company: 'Grove Street Garage', initials: 'GS', tone: 'green', location: 'Grove Street, LA', type: 'Medio tiempo', salary: '$2.500 – $4.000 / semana', cat: 'Comercio', text: 'Reparación de vehículos, tuning y atención al cliente. Herramientas provistas por el taller.' },
       { id: 'repartidor', title: 'Repartidor de RLA Store', company: 'RLA Store', initials: 'RLA', tone: 'orange', location: 'Centro de Los Angeles', type: 'Flexible', salary: '$1.800 – $3.200 / semana', cat: 'Comercio', text: 'Entregá pedidos en toda la ciudad. Necesitás licencia de conducir y un vehículo propio.' },
       { id: 'piloto', title: 'Piloto de helicóptero', company: 'RLA Air Support', initials: 'RLA', tone: 'teal', location: 'Aeropuerto de Los Angeles', type: 'Tiempo completo', salary: '$80.000 – $110.000', cat: 'Emergencias', text: 'Apoyo aéreo para unidades policiales y emergencias. Licencia de piloto de roleplay obligatoria.' },
@@ -768,8 +883,8 @@
   }
 
   const WA_CONTACTS = [
-    { id: 'chp', name: 'CHP Carreteras', initials: 'CHP', tone: 'gold', status: 'En línea · Patrulla', text: 'CHP. Informe de ruta recibido. Una unidad está en camino.' },
-    { id: 'lafd', name: 'LAFD Emergencias', initials: 'LAFD', tone: 'red', status: 'En línea · Despacho', text: 'LAFD. Si hay una emergencia médica, indicá la ubicación exacta.' },
+    { id: 'mpd', name: 'Miami Police', initials: 'MPD', tone: 'blue', status: 'En línea · Patrulla', text: 'MPD. Unidad de Miami recibida. Informá tu ubicación y el motivo del contacto.' },
+    { id: 'mfd', name: 'Miami Fire Rescue', initials: 'MFD', tone: 'red', status: 'En línea · Despacho', text: 'MFD. Si hay una emergencia médica en Miami, indicá la ubicación exacta.' },
     { id: 'garage', name: 'Grove Street Garage', initials: 'GS', tone: 'green', status: 'En línea · Taller', text: 'Taller Grove Street. Traé tu vehículo cuando quieras.' },
     { id: 'air', name: 'RLA Air Support', initials: 'RLA', tone: 'teal', status: 'En línea · Aéreo', text: 'RLA Air Support. Coordinamos apoyo aéreo por este canal.' },
     { id: 'banco', name: 'Bank of America', initials: 'BofA', tone: 'blue', status: 'En línea · Banca', text: 'Bank of America. Podés consultar tus cuentas desde la app del escritorio.' },
@@ -2443,7 +2558,7 @@
     toast('Postulación retirada.');
   }
 
-  function handleWaAddContact(form) {
+  async function handleWaAddContact(form) {
     const code = normalizeWaCode(form.elements.code.value);
     const alias = String(form.elements.alias.value || '').trim().slice(0, 40);
     state.waCodeDraft = String(form.elements.code.value || '').trim();
@@ -2458,15 +2573,25 @@
       refreshApp('whatsapp', true);
       return;
     }
-    const id = 'wa:' + code;
+    let serverChat = null;
+    if (LR() && LR().Auth && LR().Auth.token) {
+      try {
+        const d = await waApi('/citizen/chat/add', { method: 'POST', json: { code, alias } });
+        serverChat = ensureServerChat(d.contact);
+      } catch (err) {
+        state.waCodeError = err.message || 'No se pudo agregar ese contacto.';
+        refreshApp('whatsapp', true);
+        return;
+      }
+    }
+    const id = serverChat ? serverChat.id : 'wa:' + code;
     let chat = state.waChats.find((c) => c.id === id);
     if (chat) {
-      if (alias) {
+      if (alias && !serverChat) {
         chat.name = alias;
         chat.initials = initials(alias);
-        saveWhatsapp();
       }
-      toast('Ese contacto ya estaba en tus chats.');
+      if (!serverChat) toast('Ese contacto ya estaba en tus chats.');
     } else {
       const name = alias || 'Contacto ' + code;
       chat = {
@@ -2481,9 +2606,8 @@
         messages: [],
       };
       state.waChats.unshift(chat);
-      saveWhatsapp();
-      toast('Contacto agregado: ' + name + '.');
     }
+    saveWhatsapp();
     state.waChat = id;
     state.waNew = false;
     state.waOptions = false;
@@ -2492,6 +2616,12 @@
     state.waCodeDraft = '';
     refreshApp('whatsapp', true);
     mountWhatsappApp();
+    if (serverChat) {
+      toast('Contacto agregado: ' + chat.name + '.');
+      waLoadThread(serverChat, { silent: false });
+    } else {
+      toast('Contacto agregado: ' + chat.name + '.');
+    }
   }
 
   function startWhatsappChat(contactId) {
@@ -2516,6 +2646,30 @@
     state.waCall = false;
     refreshApp('whatsapp', true);
     mountWhatsappApp();
+  }
+
+  async function startServerWhatsappChat(username, code) {
+    if (!username) return;
+    let contact = (state.waDirectory || []).find((d) => d.username === username);
+    try {
+      const d = await waApi('/citizen/chat/add', {
+        method: 'POST',
+        json: { code: code || (contact && contact.code) || '' },
+      });
+      contact = d.contact || contact;
+    } catch (err) {
+      toast('No se pudo abrir el chat: ' + (err.message || 'error de conexión.'));
+      return;
+    }
+    const chat = ensureServerChat(contact || { username, name: username, code });
+    saveWhatsapp();
+    state.waChat = chat.id;
+    state.waNew = false;
+    state.waOptions = false;
+    state.waCall = false;
+    refreshApp('whatsapp', true);
+    mountWhatsappApp();
+    waLoadThread(chat, { silent: false });
   }
 
   function handleWhatsappClear() {
@@ -2549,8 +2703,12 @@
     const input = form.querySelector('[name="message"]');
     const text = String(input ? input.value : '').trim();
     if (!text) return;
-    chat.messages.push({ from: 'me', text, time: nowTime() });
     if (input) input.value = '';
+    if (chat.server && chat.peer) {
+      waSendServer(chat, text);
+      return;
+    }
+    chat.messages.push({ from: 'me', text, time: nowTime() });
     saveWhatsapp();
     refreshApp('whatsapp', true);
     mountWhatsappApp();
@@ -2560,8 +2718,8 @@
       lapd: 'LAPD Reclutamiento: tu mensaje fue recibido. Revisá RLA Work para completar la postulación.',
       store: 'RLA Store: tu pedido está en preparación. Te avisamos cuando esté listo.',
       familia: 'Familia: dale, nos vemos en la plaza en un rato.',
-      chp: 'CHP Carreteras: recibido. Mantené la ubicación y esperá la unidad.',
-      lafd: 'LAFD Emergencias: despacho recibido. Una unidad médica está en camino.',
+      mpd: 'Miami Police: recibido. Una unidad de Miami se dirige al sector indicado.',
+      mfd: 'Miami Fire Rescue: despacho recibido. Una unidad médica de Miami está en camino.',
       garage: 'Grove Street Garage: anotado. Podés pasar por el taller cuando quieras.',
       air: 'RLA Air Support: coordinamos la aeronave para el sector indicado.',
       banco: 'Bank of America: consultá tus cuentas y movimientos desde la app del escritorio.',
@@ -2941,6 +3099,8 @@
       state.waCall = false;
       state.waDeleteConfirm = false;
       refreshApp('whatsapp', true);
+      const picked = state.waChats.find((c) => c.id === state.waChat);
+      if (picked && picked.server) waLoadThread(picked, { silent: false });
       return;
     }
     if (action === 'wa-back') {
@@ -2954,6 +3114,7 @@
     if (action === 'wa-new-close') { state.waNew = false; state.waCodeError = ''; state.waCodeDraft = ''; refreshApp('whatsapp', true); return; }
     if (action === 'wa-copy-code') { copyText(myWhatsappCode(), 'Código copiado.'); return; }
     if (action === 'wa-start') { startWhatsappChat(btn.getAttribute('data-contact')); return; }
+    if (action === 'wa-open-user') { startServerWhatsappChat(btn.getAttribute('data-user'), btn.getAttribute('data-code')); return; }
     if (action === 'wa-options') { state.waOptions = !state.waOptions; state.waCall = false; refreshApp('whatsapp', true); return; }
     if (action === 'wa-options-close') { state.waOptions = false; state.waDeleteConfirm = false; refreshApp('whatsapp', true); return; }
     if (action === 'wa-clear') { handleWhatsappClear(); return; }
@@ -5591,6 +5752,16 @@
   function mountWhatsappApp() {
     const box = $('#pcWaMessages');
     if (box) requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+    waStartPolling();
+    if (!state.waContactsLoaded) {
+      waLoadServerContacts().then((ok) => {
+        if (!ok) return;
+        refreshApp('whatsapp', true);
+        mountWhatsappApp();
+      });
+    }
+    const chat = state.waChats.find((c) => c.id === state.waChat);
+    if (chat && chat.server) waLoadThread(chat, { silent: false });
   }
 
   function filterWhatsappChats() {
@@ -5639,6 +5810,16 @@
             const existing = chats.some((c) => c.id === contact.id);
             return '<button type="button" data-pc-action="wa-start" data-contact="' + esc(contact.id) + '"><span class="pc-wa-avatar tone-' + esc(contact.tone) + '">' + esc(contact.initials) + '</span><span><b>' + esc(contact.name) + '</b><small>' + esc(contact.status) + '</small></span><i>' + (existing ? 'Abrir' : '＋') + '</i></button>';
           }).join('') + '</div>' +
+          ((state.waDirectory || []).length
+            ? '<div class="pc-wa-divider"><span>Ciudadanos conectados</span></div>' +
+              '<div class="pc-wa-new-list">' + state.waDirectory.slice(0, 24).map((person) => {
+                const opened = chats.some((c) => c.peer === person.username);
+                return '<button type="button" data-pc-action="wa-open-user" data-user="' + esc(person.username) + '" data-code="' + esc(person.code) + '">' +
+                  '<span class="pc-wa-avatar tone-blue">' + esc(initials(person.name || person.username)) + '</span>' +
+                  '<span><b>' + esc(person.name || person.username) + '</b><small>@' + esc(person.username) + ' · ' + esc(person.code) + '</small></span>' +
+                  '<i>' + (opened ? 'Abrir' : '＋') + '</i></button>';
+              }).join('') + '</div>'
+            : '') +
         '</div>'
       : '';
 
@@ -5658,7 +5839,7 @@
           }).join('') +
           '<div class="pc-wa-chats-empty" id="waChatsEmpty"' + (chats.length ? ' hidden' : '') + '><b>No hay chats</b><span>Creá uno nuevo con el botón ＋.</span></div>' +
         '</div>' +
-        '<footer class="pc-wa-side-foot"><span>Mensajes simulados de roleplay</span><button type="button" data-pc-action="open-url" data-url="' + esc(safeUrl(CFG.discord || '')) + '">Abrir Discord</button></footer>' +
+        '<footer class="pc-wa-side-foot"><span>Mensajes reales entre cuentas · compartí tu código</span><button type="button" data-pc-action="open-url" data-url="' + esc(safeUrl(CFG.discord || '')) + '">Abrir Discord</button></footer>' +
       '</aside>' +
       '<section class="pc-wa-main">' +
         newPanel +

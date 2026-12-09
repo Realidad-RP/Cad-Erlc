@@ -1,19 +1,19 @@
 {
   "name": "cad-erlc",
   "productName": "CAD AYUNTAMIENTO Los Angeles",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "CAD (Computer Aided Dispatch) con radio de voz para comunidades de ER:LC",
   "main": "main.js",
   "author": "Comunidad CAD ER:LC",
   "license": "MIT",
   "scripts": {
-    "start": "electron .",
+    "start": "node tools/sync-assets.js && electron .",
     "web": "start \"\" web/index.html",
     "server": "node server/signaling.js",
     "bot": "node bot/index.js",
     "test-server": "node server/self-test.js",
     "test-bot": "node bot/self-test.js",
-    "build": "electron-builder --win"
+    "build": "node tools/sync-assets.js && electron-builder --win"
   },
   "dependencies": {
     "ws": "^8.22.0"

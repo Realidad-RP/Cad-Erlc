@@ -31,7 +31,7 @@ const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
 // Departamentos válidos (deben coincidir con los de la app)
-const DEPARTMENTS = ['LCPD', 'CHP', 'LCFD', 'DOT', 'DISPATCH'];
+const DEPARTMENTS = ['LCPD', 'MPD', 'LCFD', 'MFD', 'DOT', 'DISPATCH'];
 
 // Roles con permisos de gestión
 const STAFF_ROLES = ['Propietario', 'Administrador', 'Supervisor'];
@@ -48,14 +48,15 @@ const ROLES_FILE = process.env.ROLES_FILE || path.join(__dirname, 'roles.json');
 const sha256 = (text) => crypto.createHash('sha256').update(String(text)).digest('hex');
 
 const DEFAULT_CHANNEL_DEFS = [
-  { name: 'Despacho Central',     department: null,       private: false, category: 'Central',       members: [], createdBy: null },
-  { name: 'Policía (LCPD)',       department: 'LCPD',     private: false, category: 'Departamentos', members: [], createdBy: null },
-  { name: 'Highway Patrol (CHP)', department: 'CHP',      private: false, category: 'Departamentos', members: [], createdBy: null },
-  { name: 'Bomberos/EMS (LCFD)',  department: 'LCFD',     private: false, category: 'Departamentos', members: [], createdBy: null },
-  { name: 'Transporte (DOT)',     department: 'DOT',      private: false, category: 'Departamentos', members: [], createdBy: null },
-  { name: 'Central 9-1-1',        department: 'DISPATCH', private: false, category: 'Departamentos', members: [], createdBy: null },
-  { name: 'Táctico 1',            department: null,       private: false, category: 'Operaciones',   members: [], createdBy: null },
-  { name: 'Táctico 2',            department: null,       private: false, category: 'Operaciones',   members: [], createdBy: null },
+  { name: 'Despacho Central',       department: null,       private: false, category: 'Central',       members: [], createdBy: null },
+  { name: 'Los Angeles (LCPD)',     department: 'LCPD',     private: false, category: 'Departamentos', members: [], createdBy: null },
+  { name: 'Miami Police (MPD)',     department: 'MPD',      private: false, category: 'Departamentos', members: [], createdBy: null },
+  { name: 'Bomberos/EMS (LCFD)',    department: 'LCFD',     private: false, category: 'Departamentos', members: [], createdBy: null },
+  { name: 'Miami Fire (MFD)',       department: 'MFD',      private: false, category: 'Departamentos', members: [], createdBy: null },
+  { name: 'Transporte (DOT)',       department: 'DOT',      private: false, category: 'Departamentos', members: [], createdBy: null },
+  { name: 'Central 9-1-1',          department: 'DISPATCH', private: false, category: 'Departamentos', members: [], createdBy: null },
+  { name: 'Táctico 1',              department: null,       private: false, category: 'Operaciones',   members: [], createdBy: null },
+  { name: 'Táctico 2',              department: null,       private: false, category: 'Operaciones',   members: [], createdBy: null },
 ];
 
 // Valida y limpia la definición de un canal (venga de un cliente o del disco).
@@ -703,6 +704,28 @@ function buildServer(wss, httpServer, port, iceServers) {
           break;
         }
 
+        // ---------------- Hablar a TODOS los canales ----------------
+        case 'broadcast-talking': {
+          client.broadcastTalking = !!msg.talking;
+          for (const c of clients.values()) {
+            if (c.id !== client.id) send(c.ws, { type: 'broadcast-talking', name: client.name, talking: client.broadcastTalking });
+          }
+          break;
+        }
+
+        case 'broadcast-audio': {
+          if (!client.broadcastTalking) break;
+          const data = typeof msg.data === 'string' ? msg.data : '';
+          if (!data || data.length > 24000) break;
+          const now = Date.now();
+          if (client.lastBroadcastAt && now - client.lastBroadcastAt < 8) break;
+          client.lastBroadcastAt = now;
+          for (const c of clients.values()) {
+            if (c.id !== client.id && c.ws.readyState === 1) send(c.ws, { type: 'broadcast-audio', from: client.id, name: client.name, data });
+          }
+          break;
+        }
+
         case 'chat': {
           if (client.channel && msg.text) {
             broadcastToChannel(client.channel, {
@@ -750,6 +773,11 @@ function buildServer(wss, httpServer, port, iceServers) {
 
     const drop = () => {
       if (!clients.has(client.id)) return;
+      if (client.broadcastTalking) {
+        for (const c of clients.values()) {
+          if (c.id !== client.id) send(c.ws, { type: 'broadcast-talking', name: client.name, talking: false });
+        }
+      }
       clients.delete(client.id);
       if (client.channel) {
         broadcastToChannel(client.channel, { type: 'peer-left', id: client.id });

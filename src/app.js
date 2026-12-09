@@ -9,11 +9,12 @@
 // ============================================================
 
 const DEPARTMENTS = {
-  LCPD:     { short: 'LCPD',    name: 'LCPD · Policía',      color: '#3b82f6' },
-  CHP:      { short: 'CHP',     name: 'CHP · Highway Patrol', color: '#eab308' },
-  LCFD:     { short: 'LCFD',    name: 'LCFD · Bomberos/EMS', color: '#ef4444' },
-  DOT:      { short: 'DOT',     name: 'DOT · Transporte',    color: '#a855f7' },
-  DISPATCH: { short: 'Central', name: 'Central de Despacho', color: '#10b981' },
+  LCPD:     { short: 'LCPD',    name: 'LCPD · Policía de Los Angeles', color: '#3b82f6' },
+  MPD:      { short: 'MPD',     name: 'MPD · Miami Police',             color: '#38bdf8' },
+  LCFD:     { short: 'LCFD',    name: 'LCFD · Bomberos/EMS Los Angeles', color: '#ef4444' },
+  MFD:      { short: 'MFD',     name: 'MFD · Miami Fire Rescue',        color: '#fb7185' },
+  DOT:      { short: 'DOT',     name: 'DOT · Transporte',               color: '#a855f7' },
+  DISPATCH: { short: 'Central', name: 'Central de Despacho',            color: '#10b981' },
 };
 
 const UNIT_STATUSES = {
@@ -122,7 +123,9 @@ function setOwnerPass(pass) {
 }
 
 function deptInfo(key) {
-  return DEPARTMENTS[key] || { short: key || '—', name: key || 'Sin departamento', color: '#64748b' };
+  // Compatibilidad con registros viejos guardados como CHP: ahora es Miami Police.
+  const k = key === 'CHP' ? 'MPD' : key;
+  return DEPARTMENTS[k] || { short: k || '—', name: k || 'Sin departamento', color: '#64748b' };
 }
 
 function deptBadgeHtml(key) {
@@ -1492,7 +1495,7 @@ function saveRadioPrefs() {
     server: $('#radio-server').value.trim(),
     name: $('#radio-name').value.trim(),
     dept: $('#radio-dept').value,
-    pttKey: $('#ptt-key').value,
+    pttKey: getKeyInput('#ptt-key'),
     pttMode: $('#ptt-mode').value,
     volume: parseInt($('#radio-volume').value, 10),
     micDevice: audioPrefs.micDevice,
@@ -1507,7 +1510,7 @@ function loadRadioPrefs() {
   if (prefs.server) $('#radio-server').value = prefs.server;
   if (prefs.name) $('#radio-name').value = prefs.name;
   if (prefs.dept) $('#radio-dept').value = prefs.dept;
-  if (prefs.pttKey) { $('#ptt-key').value = prefs.pttKey; $('#audio-ptt-key').value = prefs.pttKey; }
+  if (prefs.pttKey) { setKeyInput('#ptt-key', prefs.pttKey); setKeyInput('#audio-ptt-key', prefs.pttKey); }
   if (prefs.pttMode) { $('#ptt-mode').value = prefs.pttMode; $('#audio-ptt-mode').value = prefs.pttMode; }
   if (typeof prefs.volume === 'number') applyVolume(prefs.volume);
   audioPrefs.micDevice = prefs.micDevice || '';
@@ -1534,6 +1537,31 @@ function setPttIndicator(on) {
   el.textContent = on ? '🔴 TRANSMITIENDO…' : '🎙 Micrófono cerrado';
   el.classList.toggle('on', !!on);
   $('#ptt-button').classList.toggle('transmitting', !!on);
+}
+
+// ---- Altavoz general: la voz se escucha en TODOS los canales ----
+function setBroadcastEnabled(on) {
+  const btn = $('#broadcast-button');
+  if (!btn) return;
+  btn.disabled = !on;
+  if (!on) setBroadcastUi(false);
+  if (!on) setBroadcastStatus('Entrá a un canal para usar el altavoz general.', false);
+}
+
+function setBroadcastStatus(text, live) {
+  const el = $('#broadcast-status');
+  if (!el) return;
+  el.textContent = text || '';
+  el.classList.toggle('live', !!live);
+}
+
+function setBroadcastUi(on) {
+  const btn = $('#broadcast-button');
+  if (btn) {
+    btn.classList.toggle('transmitting', !!on);
+    btn.textContent = on ? '🔴 HABLANDO A TODOS…' : '📢 Hablar a TODOS los canales';
+  }
+  setBroadcastStatus(on ? '🔴 Tu voz se está escuchando en todos los canales.' : '', !!on);
 }
 
 function canJoinChannel(ch) {
@@ -1840,6 +1868,7 @@ function onRadioEvent(event, payload) {
       renderChannels(Radio.state.channels, payload);
       renderMembers(membersWithSelf());
       $('#radio-leave').classList.remove('hidden');
+      setBroadcastEnabled(true);
       flash('Entraste al canal "' + payload + '"');
       populateAudioDevices(); // con el micrófono ya autorizado, aparecen los nombres reales de los dispositivos
       break;
@@ -1848,6 +1877,7 @@ function onRadioEvent(event, payload) {
       renderChannels(Radio.state.channels, null);
       renderMembers([]);
       $('#radio-leave').classList.add('hidden');
+      setBroadcastEnabled(false);
       break;
 
     case 'roster':
@@ -1932,6 +1962,19 @@ function onRadioEvent(event, payload) {
       showRadioError('Entrá a un canal para hablar.');
       break;
 
+    case 'broadcast':
+      setBroadcastUi(!!payload);
+      break;
+
+    case 'broadcast-in':
+      if (payload && payload.talking) {
+        setBroadcastStatus('📢 ' + (payload.name || 'Alguien') + ' está hablando a todos los canales…', true);
+        playPttSound();
+      } else {
+        setBroadcastStatus('', false);
+      }
+      break;
+
     case 'relay':
       if (payload && payload.enabled) flash('🔁 Modo compatibilidad activado');
       renderAudioMode();
@@ -1989,7 +2032,7 @@ function overlaySync() {
       .map((ch) => ({ name: ch.name, cat: ch.category || 'General' })),
     panicName: panicState ? (panicState.name || '') : '',
     panicSelf: !!(panicState && panicState.name && panicState.name.trim() === (st.name || '').trim()),
-    pttKey: ($('#ptt-key') && $('#ptt-key').value) || 'V',
+    pttKey: getKeyInput('#ptt-key') || 'V',
   };
   const key = JSON.stringify(data);
   if (key === overlayLastKey) return;
@@ -2068,6 +2111,38 @@ function wireRadio() {
       btn.classList.remove('btn-danger');
     }
   });
+
+  // ---- Altavoz general (hablar a todos los canales) ----
+  const bcastBtn = $('#broadcast-button');
+  let bcastHeld = false;
+  const startBroadcast = async (e) => {
+    if (e) e.preventDefault();
+    if (!bcastBtn || bcastBtn.disabled || bcastHeld) return;
+    if (!Radio.state.connected || !Radio.state.channel) {
+      showRadioError('Entrá a un canal para hablar a todos.');
+      return;
+    }
+    bcastHeld = true;
+    await Radio.broadcastDown();
+  };
+  const stopBroadcast = () => {
+    if (!bcastHeld) return;
+    bcastHeld = false;
+    Radio.broadcastUp();
+  };
+  if (bcastBtn) {
+    bcastBtn.addEventListener('pointerdown', startBroadcast);
+    bcastBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('pointerup', stopBroadcast);
+    window.addEventListener('pointercancel', stopBroadcast);
+    bcastBtn.addEventListener('pointerleave', stopBroadcast);
+    bcastBtn.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) startBroadcast(); }
+    });
+    bcastBtn.addEventListener('keyup', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') stopBroadcast();
+    });
+  }
 
   // ---- Canales ----
   let inviteChannel = null;
@@ -2267,7 +2342,7 @@ function isTypingTarget(t) {
 let pttModeText = '';
 
 function updatePttNotes() {
-  const key = $('#ptt-key').value;
+  const key = getKeyInput('#ptt-key');
   const note = pttModeText === 'global'
     ? '✅ Tecla global (' + key + '): funciona incluso dentro de ER:LC.'
     : pttModeText === 'local'
@@ -2278,12 +2353,60 @@ function updatePttNotes() {
 }
 
 function applyPttKey(key) {
-  $('#ptt-key').value = key;
-  $('#audio-ptt-key').value = key;
+  setKeyInput('#ptt-key', key);
+  setKeyInput('#audio-ptt-key', key);
   Radio.setSettings({ pttKey: key });
   updatePttNotes();
   saveRadioPrefs();
   overlaySync();
+}
+
+// ---- Teclas a elección: hacé clic en el campo y presioná la tecla ----
+function setKeyInput(sel, key) {
+  const el = $(sel);
+  if (!el) return;
+  if (key === undefined || key === null) key = '';
+  el.dataset.key = key;
+  el.value = key || '—';
+}
+
+function getKeyInput(sel) {
+  const el = $(sel);
+  if (!el) return '';
+  return el.dataset && el.dataset.key ? el.dataset.key : '';
+}
+
+function wireKeyCapture(sel, onSet) {
+  const el = $(sel);
+  if (!el) return;
+  el.dataset.key = el.value && el.value !== '—' ? el.value : '';
+  el.value = el.dataset.key || '—';
+  el.addEventListener('focus', () => {
+    el.classList.add('capturing');
+    try { el.select(); } catch {}
+  });
+  el.addEventListener('blur', () => {
+    el.classList.remove('capturing');
+    el.value = el.dataset.key || '—';
+  });
+  el.addEventListener('keydown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'Escape') { el.blur(); return; }
+    if (e.key === 'Backspace' || e.key === 'Delete') {
+      el.dataset.key = '';
+      el.value = '—';
+      el.blur();
+      if (onSet) onSet('');
+      return;
+    }
+    if (['Control', 'Shift', 'Alt', 'Meta', 'CapsLock', 'Tab'].includes(e.key)) return;
+    const key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+    el.dataset.key = key;
+    el.value = key;
+    el.blur();
+    if (onSet) onSet(key);
+  });
 }
 
 function applyPttMode(mode) {
@@ -3061,9 +3184,9 @@ function erlcPlayerName(p) {
 }
 
 function erlcTeamColor(team) {
-  if (/police|policía|policia|lcpd/i.test(team)) return '#3b82f6';
-  if (/sheriff|chp|highway|patrol/i.test(team)) return '#eab308';
-  if (/fire|bomber|ems|medical|médic/i.test(team)) return '#ef4444';
+  if (/police|policía|policia|lcpd|miami|mpd/i.test(team)) return '#3b82f6';
+  if (/sheriff|patrol/i.test(team)) return '#38bdf8';
+  if (/fire|bomber|ems|medical|médic|mfd/i.test(team)) return '#ef4444';
   if (/dot|transport/i.test(team)) return '#a855f7';
   if (/mod|admin|staff|owner/i.test(team)) return '#10b981';
   return '#94a3b8';
@@ -3574,8 +3697,7 @@ function wireLogin() {
 const PANIC_PREFS_KEY = 'cad-erlc-panic-prefs';
 
 function sendPanicConfig() {
-  const sel = $('#panic-key');
-  const key = sel ? sel.value : 'F8';
+  const key = getKeyInput('#panic-key');
   try { localStorage.setItem(PANIC_PREFS_KEY, JSON.stringify({ key })); } catch {}
   if (window.cadNative && cadNative.setPanicConfig) cadNative.setPanicConfig({ key });
 }
@@ -3584,7 +3706,7 @@ function loadPanicPrefs() {
   let prefs = { key: 'F8' };
   try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(PANIC_PREFS_KEY) || '{}')); } catch {}
   const sel = $('#panic-key');
-  if (sel) sel.value = prefs.key || '';
+  if (sel) setKeyInput('#panic-key', prefs.key || '');
   sendPanicConfig();
 }
 
@@ -3615,7 +3737,10 @@ async function init() {
 
   Radio.setEventHandler(onRadioEvent);
   loadRadioPrefs();
-  Radio.setSettings({ pttKey: $('#ptt-key').value, pttMode: $('#ptt-mode').value });
+  Radio.setSettings({ pttKey: getKeyInput('#ptt-key'), pttMode: $('#ptt-mode').value });
+  wireKeyCapture('#ptt-key', applyPttKey);
+  wireKeyCapture('#audio-ptt-key', applyPttKey);
+  wireKeyCapture('#panic-key', () => sendPanicConfig());
   wireRadio();
   wireOverlay();
   wireAudioTab();

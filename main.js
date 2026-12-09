@@ -146,10 +146,31 @@ function setupGlobalPTT() {
     }
   }
 
+  function keyToVk(key) {
+    const k = String(key || '').trim();
+    if (!k) return 0;
+    if (/^[A-Za-z0-9]$/.test(k)) return k.toUpperCase().charCodeAt(0);
+    const f = /^F([1-9]|1[0-9]|2[0-4])$/i.exec(k);
+    if (f) return 0x70 + (parseInt(f[1], 10) - 1);
+    const map = {
+      Space: 0x20, ' ': 0x20, Tab: 0x09, Enter: 0x0D, Escape: 0x1B, Esc: 0x1B,
+      Backspace: 0x08, Delete: 0x2E, Insert: 0x2D, Home: 0x24, End: 0x23,
+      PageUp: 0x21, PageDown: 0x22, ArrowLeft: 0x25, ArrowUp: 0x26,
+      ArrowRight: 0x27, ArrowDown: 0x28, Shift: 0x10, Control: 0x11, Alt: 0x12,
+      CapsLock: 0x14, '`': 0xC0, '-': 0xBD, '=': 0xBB, ',': 0xBC, '.': 0xBE,
+      '/': 0xBF, ';': 0xBA, "'": 0xDE, '[': 0xDB, ']': 0xDD, '\\': 0xDC,
+    };
+    return map[k] || 0;
+  }
+
   function startListener(key) {
     stopListener();
-    // Para letras A-Z, el código de tecla virtual coincide con su letra
-    const vk = key.toUpperCase().charCodeAt(0);
+    const vk = keyToVk(key);
+    if (!vk) {
+      console.warn(`[PTT] La tecla "${key}" no se puede usar como tecla global.`);
+      available = false;
+      return;
+    }
 
     const script = `
 Add-Type -Namespace PTT -Name Native -MemberDefinition '[DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vKey);';
@@ -314,14 +335,25 @@ function setupErlcIPC() {
 function setupGlobalPanic() {
   let panicKey = 'F8';
 
+  const normalizeAccelerator = (key) => {
+    const map = {
+      ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right',
+      Escape: 'Esc', ' ': 'Space', Spacebar: 'Space', Return: 'Enter',
+      Control: 'Ctrl', Command: 'Super', OS: 'Super', Meta: 'Super',
+      PageUp: 'PageUp', PageDown: 'PageDown', Insert: 'Insert',
+    };
+    return map[key] || key;
+  };
+
   const apply = () => {
     try { globalShortcut.unregisterAll(); } catch {}
     if (!panicKey) {
       console.log('[Pánico] Tecla global desactivada.');
       return;
     }
+    const accel = normalizeAccelerator(panicKey);
     try {
-      const ok = globalShortcut.register(panicKey, () => {
+      const ok = globalShortcut.register(accel, () => {
         if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.webContents.send('panic-hotkey');
           mainWindow.flashFrame(true); // destella el ícono para avisar que salió la alerta

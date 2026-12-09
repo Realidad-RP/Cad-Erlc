@@ -778,3 +778,131 @@ textarea:focus { border-color: var(--accent); }
 .map-selected .ms-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
 .map-selected .ms-head strong { flex: 1; }
 .map-selected .ms-actions { margin-top: 6px; }
+
+/* ==================================================
+   TEMA FRÍO + FONDOS (mega actualización Miami)
+   ================================================== */
+:root {
+  --bg: #040a13;
+  --bg-2: #071322;
+  --panel: #081829;
+  --panel-2: #0d2236;
+  --border: #15344d;
+  --text: #e6f4ff;
+  --muted: #86a6c2;
+  --accent: #22d3ee;
+  --accent-2: #7dd3fc;
+  --gold: #7dd3fc;
+}
+
+body {
+  background:
+    linear-gradient(180deg, rgba(3, 9, 16, .93), rgba(3, 9, 16, .97)),
+    url('assets/fondo-1.jpg') center / cover fixed no-repeat,
+    var(--bg);
+}
+
+.topbar {
+  background: linear-gradient(180deg, rgba(9, 24, 40, .9), rgba(5, 14, 24, .94));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.topbar::after {
+  background: linear-gradient(90deg, transparent 2%, rgba(34, 211, 238, .45) 22%, rgba(125, 211, 252, .85) 50%, rgba(34, 211, 238, .45) 78%, transparent 98%);
+  box-shadow: 0 0 12px rgba(34, 211, 238, .35);
+}
+
+.sidebar {
+  background: linear-gradient(180deg, rgba(6, 18, 30, .86), rgba(3, 10, 18, .92)) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.login-overlay {
+  background:
+    radial-gradient(900px 460px at 50% 112%, rgba(34, 211, 238, .22), transparent 68%),
+    radial-gradient(1200px 600px at 50% -12%, rgba(30, 90, 150, .45), transparent 72%),
+    linear-gradient(180deg, rgba(3, 9, 16, .78), rgba(3, 9, 16, .88)),
+    url('assets/fondo-2.jpg') center / cover no-repeat,
+    linear-gradient(180deg, #040b14 0%, #07182a 52%, #03070d 100%);
+}
+.login-overlay::before {
+  background:
+    radial-gradient(760px 430px at 72% 18%, rgba(34, 211, 238, .2), transparent 70%),
+    radial-gradient(680px 400px at 18% 78%, rgba(56, 189, 248, .14), transparent 72%),
+    linear-gradient(90deg, transparent 4%, rgba(34, 211, 238, .32) 50%, transparent 96%) center 78% / 100% 1px no-repeat;
+  mix-blend-mode: screen;
+}
+.login-card {
+  background: rgba(5, 16, 28, .72);
+  border-color: rgba(34, 211, 238, .35);
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, .66),
+    0 0 46px rgba(34, 211, 238, .16),
+    0 0 120px rgba(34, 211, 238, .08),
+    inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+.login-card::before {
+  background: linear-gradient(90deg, transparent, #22d3ee, transparent);
+  box-shadow: 0 0 14px rgba(34, 211, 238, .55);
+}
+.login-emblem {
+  border-color: rgba(125, 211, 252, .8);
+  box-shadow: 0 0 26px rgba(34, 211, 238, .22), inset 0 0 18px rgba(56, 189, 248, .2);
+}
+.login-row input:focus {
+  border-color: #22d3ee;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, .12), 0 0 18px rgba(34, 211, 238, .2);
+}
+#login-enter {
+  background: linear-gradient(180deg, #38e0f5, #0e93b8);
+  border-color: #7dd3fc;
+  color: #04141c;
+  box-shadow: 0 0 18px rgba(34, 211, 238, .35);
+}
+#login-enter:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 0 26px rgba(34, 211, 238, .5);
+}
+
+/* ---- Teclas configurables ---- */
+.key-capture {
+  cursor: pointer;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: .5px;
+  user-select: none;
+}
+.key-capture.capturing,
+.key-capture:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, .14), 0 0 16px rgba(34, 211, 238, .22);
+  outline: none;
+}
+
+/* ---- Altavoz general ---- */
+.broadcast-button {
+  margin-top: 10px;
+  border-color: rgba(34, 211, 238, .45);
+  background: linear-gradient(180deg, rgba(14, 116, 144, .35), rgba(8, 47, 73, .5));
+  font-weight: 700;
+}
+.broadcast-button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.broadcast-button.transmitting {
+  background: linear-gradient(180deg, #b91c1c, #7f1d1d);
+  border-color: #f87171;
+  color: #fee2e2;
+  animation: bcastPulse 1s ease-in-out infinite;
+  box-shadow: 0 0 22px rgba(239, 68, 68, .45);
+}
+@keyframes bcastPulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(239, 68, 68, .3); }
+  50% { box-shadow: 0 0 26px rgba(239, 68, 68, .7); }
+}
+#broadcast-status.live {
+  color: #fca5a5;
+  font-weight: 700;
+}

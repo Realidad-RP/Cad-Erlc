@@ -269,7 +269,19 @@ function publicUser(account) {
     licenseNumber: license.number,
     weaponLicenseStatus: weaponLicense.label,
     weaponLicenseNumber: weaponLicense.number,
+    waCode: waCodeForUsername(account.username),
   };
+}
+
+// Código público de WhatsApp: estable y único por cuenta (RLA-XXXXXX).
+const WA_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function waCodeForUsername(username) {
+  const digest = crypto.createHash('sha256')
+    .update('rla-wa:' + normalizeUsername(username))
+    .digest();
+  let body = '';
+  for (let i = 0; i < 6; i++) body += WA_CODE_ALPHABET[digest[i] % WA_CODE_ALPHABET.length];
+  return 'RLA-' + body;
 }
 
 /**
@@ -830,6 +842,128 @@ function createWebAuth({
       cadUpdatedAt: cadUpdatedAtSafe(),
       serverNow: now(),
     };
+  }
+
+  // ---------------- WhatsApp real entre cuentas ----------------
+  function ensureWa(account) {
+    if (!account.wa || typeof account.wa !== 'object' || Array.isArray(account.wa)) account.wa = {};
+    const wa = account.wa;
+    if (!Array.isArray(wa.contacts)) wa.contacts = [];
+    if (!wa.threads || typeof wa.threads !== 'object' || Array.isArray(wa.threads)) wa.threads = {};
+    return wa;
+  }
+
+  function accountWaSummary(account) {
+    return {
+      username: account.username,
+      name: account.citizenName || account.displayName || account.username,
+      displayName: account.displayName || account.username,
+      avatar: account.avatar || '',
+      code: waCodeForUsername(account.username),
+    };
+  }
+
+  function findByWaCode(code) {
+    const wanted = String(code || '').trim().toUpperCase();
+    if (!/^RLA-[A-Z0-9]{6}$/.test(wanted)) return null;
+    for (const account of Object.values(db.accounts)) {
+      if (account && waCodeForUsername(account.username) === wanted) return account;
+    }
+    return null;
+  }
+
+  function waContacts(req) {
+    const { account } = requireSession(req);
+    const me = ensureWa(account);
+    const directory = Object.values(db.accounts)
+      .filter((a) => a && a.username && normalizeUsername(a.username) !== normalizeUsername(account.username))
+      .map(accountWaSummary)
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const contacts = me.contacts
+      .map((c) => db.accounts[normalizeUsername(c.username)])
+      .filter(Boolean)
+      .map((a) => {
+        const summary = accountWaSummary(a);
+        const saved = me.contacts.find((c) => normalizeUsername(c.username) === normalizeUsername(a.username));
+        return Object.assign(summary, { alias: (saved && saved.alias) || '' });
+      });
+    return { ok: true, code: waCodeForUsername(account.username), contacts, directory, serverNow: now() };
+  }
+
+  function waThread(req) {
+    const { account } = requireSession(req);
+    const full = new URL('http://local' + (req.url || '/'));
+    const withUser = normalizeUsername(full.searchParams.get('with') || '');
+    if (!withUser) throw httpError(400, 'Falta la persona del chat.');
+    const me = ensureWa(account);
+    const peer = db.accounts[withUser];
+    if (!peer) throw httpError(404, 'Esa cuenta no existe.');
+    const messages = Array.isArray(me.threads[withUser]) ? me.threads[withUser] : [];
+    return {
+      ok: true,
+      contact: accountWaSummary(peer),
+      messages: messages.slice(-200),
+      serverNow: now(),
+    };
+  }
+
+  async function waAddContact(req, body) {
+    const { account } = requireSession(req);
+    const peer = findByWaCode(body.code);
+    if (!peer) throw httpError(404, 'No existe ninguna cuenta con ese código.');
+    if (normalizeUsername(peer.username) === normalizeUsername(account.username)) {
+      throw httpError(400, 'Ese es tu propio código. Pedile el suyo a la otra persona.');
+    }
+    const me = ensureWa(account);
+    const peerKey = normalizeUsername(peer.username);
+    let entry = me.contacts.find((c) => normalizeUsername(c.username) === peerKey);
+    const alias = cleanText(body.alias, 40);
+    if (!entry) {
+      entry = { username: peerKey, alias, addedAt: now() };
+      me.contacts.push(entry);
+    } else if (alias) {
+      entry.alias = alias;
+    }
+    if (!Array.isArray(me.threads[peerKey])) me.threads[peerKey] = [];
+    await dataStore.putAccount(account);
+    return { ok: true, contact: Object.assign(accountWaSummary(peer), { alias: entry.alias || '' }) };
+  }
+
+  async function waSend(req, body) {
+    const { account } = requireSession(req);
+    const to = normalizeUsername(body.to || '');
+    const text = cleanText(body.text, 500);
+    if (!to) throw httpError(400, 'Elegí a quién enviar el mensaje.');
+    if (!text) throw httpError(400, 'Escribí un mensaje.');
+    const peer = db.accounts[to];
+    if (!peer) throw httpError(404, 'Esa cuenta no existe.');
+
+    const me = ensureWa(account);
+    const them = ensureWa(peer);
+    const myKey = normalizeUsername(account.username);
+    if (!Array.isArray(me.threads[to])) me.threads[to] = [];
+    if (!Array.isArray(them.threads[myKey])) them.threads[myKey] = [];
+    if (!me.contacts.some((c) => normalizeUsername(c.username) === to)) {
+      me.contacts.push({ username: to, alias: '', addedAt: now() });
+    }
+    if (!them.contacts.some((c) => normalizeUsername(c.username) === myKey)) {
+      them.contacts.push({ username: myKey, alias: '', addedAt: now() });
+    }
+
+    const ts = now();
+    const id = 'm' + ts.toString(36) + Math.random().toString(36).slice(2, 6);
+    const mine = { id, from: 'me', text, ts };
+    const theirs = { id, from: 'them', text, ts, fromUser: myKey };
+    me.threads[to].push(mine);
+    them.threads[myKey].push(theirs);
+    me.threads[to] = me.threads[to].slice(-200);
+    them.threads[myKey] = them.threads[myKey].slice(-200);
+
+    await Promise.all([
+      dataStore.putAccount(account),
+      dataStore.putAccount(peer),
+    ]);
+    return { ok: true, message: mine };
   }
 
   function citizenDirectory(req) {
@@ -1661,6 +1795,22 @@ function createWebAuth({
       }
       if (url === '/citizen/unlink' && req.method === 'POST') {
         sendJson(res, 200, await citizenUnlink(req));
+        return true;
+      }
+      if (url === '/citizen/chat/contacts' && req.method === 'GET') {
+        sendJson(res, 200, waContacts(req));
+        return true;
+      }
+      if (url === '/citizen/chat/thread' && req.method === 'GET') {
+        sendJson(res, 200, waThread(req));
+        return true;
+      }
+      if (url === '/citizen/chat/add' && req.method === 'POST') {
+        sendJson(res, 200, await waAddContact(req, await readJsonBody(req)));
+        return true;
+      }
+      if (url === '/citizen/chat/send' && req.method === 'POST') {
+        sendJson(res, 200, await waSend(req, await readJsonBody(req)));
         return true;
       }
       if (url === '/reviews' && req.method === 'GET') {

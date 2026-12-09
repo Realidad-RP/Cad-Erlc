@@ -1288,7 +1288,7 @@
         '<div class="section-head reveal">' +
           '<span class="eyebrow">Los Angeles en acción</span>' +
           '<h2>La ciudad, en <span class="grad">primera persona</span></h2>' +
-          '<p class="sub">Policía, ruta y bomberos: tres frentes, una misma ciudad.</p>' +
+          '<p class="sub">Policía, bomberos y Miami: dos ciudades, un mismo CAD.</p>' +
         '</div>' +
         '<div class="photo-grid" id="photoGrid"></div>' +
       '</div>';
@@ -1296,16 +1296,16 @@
 
     const photos = shuffle([
       {
-        photo: 'radial-gradient(circle at 26% 18%, rgba(46,230,205,.34) 0%, transparent 58%), linear-gradient(155deg, #04121c 0%, #0a2a33 48%, #050d14 100%)',
+        photo: 'radial-gradient(circle at 26% 18%, rgba(46,230,205,.34) 0%, transparent 58%), linear-gradient(155deg, rgba(4,18,28,.5) 0%, rgba(10,42,51,.3) 48%, rgba(5,13,20,.72) 100%), url(\'assets/fondo-1.jpg\') center / cover no-repeat',
         tag: 'LCPD', title: 'Patrulla en la ciudad', text: 'Unidades policiales respondiendo en Los Angeles.'
       },
       {
-        photo: 'radial-gradient(circle at 72% 24%, rgba(255,200,74,.32) 0%, transparent 58%), linear-gradient(200deg, #150f04 0%, #2b2109 48%, #0b0803 100%)',
-        tag: 'CHP', title: 'Highway Patrol', text: 'Control de rutas, persecuciones y operativos.'
+        photo: 'radial-gradient(circle at 72% 24%, rgba(56,189,248,.34) 0%, transparent 58%), linear-gradient(200deg, rgba(4,24,38,.55) 0%, rgba(8,47,73,.35) 48%, rgba(3,12,20,.72) 100%), url(\'assets/fondo-3.jpg\') center / cover no-repeat',
+        tag: 'MPD', title: 'Miami Police', text: 'La nueva ciudad: unidades de Miami patrullando sus calles.'
       },
       {
-        photo: 'radial-gradient(circle at 50% 20%, rgba(255,110,80,.30) 0%, transparent 60%), linear-gradient(165deg, #180806 0%, #33130d 46%, #0d0403 100%)',
-        tag: 'LCFD', title: 'Bomberos y EMS', text: 'Emergencias médicas y rescates en toda la ciudad.'
+        photo: 'radial-gradient(circle at 50% 20%, rgba(251,113,133,.32) 0%, transparent 60%), linear-gradient(165deg, rgba(30,6,10,.55) 0%, rgba(63,16,24,.35) 46%, rgba(12,3,5,.75) 100%), url(\'assets/fondo-2.jpg\') center / cover no-repeat',
+        tag: 'MFD', title: 'Miami Fire Rescue', text: 'Bomberos y EMS de Miami respondiendo junto a Los Angeles.'
       }
     ]);
 
