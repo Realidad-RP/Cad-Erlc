@@ -1,7 +1,7 @@
 /* ============================================================
-   LA REALIDAD RP — CONFIGURACIÓN DE LA PÁGINA WEB
+   LA REALIDAD RP - CONFIGURACIÓN DE LA PÁGINA WEB
    ------------------------------------------------------------
-   ⚙️ Este es el ÚNICO archivo que necesitás editar para poner
+   ⚡ Este es el ÚNICO archivo que necesitás editar para poner
    tus enlaces reales (Discord, redes, equipo, etc).
    No hace falta saber programar: cambiá el texto entre "comillas".
    ============================================================ */
@@ -13,7 +13,7 @@ window.LR_CONFIG = {
   ciudad: "Los Angeles",
 
   /* ---------- Enlaces principales ---------- */
-  // ⚠️ IMPORTANTE: reemplazá esto por la invitación REAL de tu Discord.
+  // 🔴 IMPORTANTE: reemplazá esto por la invitación REAL de tu Discord.
   //    (En Discord: tu servidor → clic derecho en un canal → Invitar a personas → Editar enlace)
   discord: "https://discord.gg/qytyw8E9dn",
 
@@ -25,9 +25,9 @@ window.LR_CONFIG = {
   // Correo de soporte (dejá "" para ocultarlo)
   correo: "soporte@larealidadrp.com",
 
-  // Enlace de descarga del CAD (si lo publicás en OneDrive/GitHub/MediaFire).
+  // Enlace de descarga de la Radio (GitHub Releases).
   // Dejá "" para ocultar el botón.
-  cadDescarga: "https://github.com/Realidad-RP/Cad-Erlc/releases/latest",
+  cadDescarga: "https://github.com/Realidad-RP/Cad-Erlc/releases/download/v0.1.3/CAD-RLD-0.1.3.exe",
 
   // Página para llamar al 911 (civiles) — la sirve el servidor de radio
   central911: "https://cad-erlc-radio.onrender.com/911",
@@ -47,16 +47,16 @@ window.LR_CONFIG = {
      Si dejás miembros en 0, se muestra "—".                          */
   miembros: 0,        // ej: 250  (miembros de tu Discord)
   online: "—",        // ej: "12/50" (jugadores en el servidor de ER:LC)
-  ratingBase: 0,      // valoración inicial 0–5 si todavía no hay reseñas (0 = se calcula solo)
+  ratingBase: 0,      // valoración inicial 0-5 si todavía no hay reseñas (0 = se calcula solo)
 
   /* ---------- Reseñas fijas (opcional) ----------
      Las reseñas que dejan los visitantes se guardan en su navegador.
-     Si querés fijar reseñas que SIEMPRE aparezcan, agregalas aquí:
+     Si querés fijar reseñas que SIEMPRE aparezcan, agregalas acá:
      { nombre: "Ana", estrellas: 5, texto: "Muy buen rol, staff atento." }   */
   resenasEjemplo: [],
 
   /* ---------- Equipo fundador (conectado a Roblox) ----------
-     🤖 Roblox: pegá el ID de Roblox de cada CEO (robloxId) y la web carga
+     💡 Roblox: pegá el ID de Roblox de cada CEO (robloxId) y la web carga
      sola su avatar y su nombre desde Roblox. Si algo falla, se muestran
      las iniciales en un círculo de color.
        ¿Cómo saco el ID? Entrá a su perfil en roblox.com y copiá el número
