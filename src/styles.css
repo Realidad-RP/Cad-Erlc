@@ -906,3 +906,57 @@ body {
   color: #fca5a5;
   font-weight: 700;
 }
+
+/* ---------- Vista de radio estilo TeamSpeak ---------- */
+.radio-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: linear-gradient(135deg, #10203a, #0b1526);
+}
+.radio-banner-main { min-width: 0; }
+.radio-banner-title { font-size: 17px; font-weight: 700; letter-spacing: .3px; }
+.radio-banner-stats { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.radio-console {
+  display: grid;
+  grid-template-columns: minmax(320px, .92fr) minmax(360px, 1.08fr);
+  gap: 12px;
+  align-items: start;
+}
+.radio-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.radio-console .panel { margin-bottom: 0; }
+.radio-console .channel-list { max-height: 60vh; overflow-y: auto; }
+.radio-console .radio-chat { max-height: 36vh; }
+.radio-console .member-list { max-height: 32vh; overflow-y: auto; }
+.radio-banner .pill { font-size: 11px; }
+#rb-mode.ok { color: var(--ok); background: #22c55e1c; }
+#rb-mode.relay { color: var(--warn); background: #f59e0b1c; }
+#rb-mode.bad { color: var(--danger); background: #ef44441c; }
+.audio-peer { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+.audio-peer .dot { width: 7px; height: 7px; border-radius: 50%; background: #3a4b63; flex: none; }
+.audio-peer.ok .dot { background: var(--ok); }
+.audio-peer.warn .dot { background: var(--warn); }
+.audio-peer.bad .dot { background: var(--danger); }
+@media (max-width: 980px) {
+  .radio-console { grid-template-columns: 1fr; }
+}
+
+/* ---------- Ajustes de cabecera y ventanas angostas ---------- */
+.brand { white-space: nowrap; min-width: 0; overflow: hidden; }
+.topbar-right { flex: 0 0 auto; }
+@media (max-width: 1240px) {
+  #clock { display: none; }
+}
+@media (max-width: 900px) {
+  .layout { flex-direction: column; }
+  .sidebar {
+    width: 100%;
+    min-width: 0;
+    max-height: 46%;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .main { min-height: 0; }
+}

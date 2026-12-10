@@ -15,6 +15,9 @@
   // El servidor de radio puede enviar otros (incluido TURN) al conectarse.
   const DEFAULT_ICE_SERVERS = [
     { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+    { urls: ['stun:stun.cloudflare.com:3478'] },
+    { urls: ['stun:stun.nextcloud.com:443'] },
+    { urls: ['stun:stun.relay.metered.ca:80'] },
   ];
 
   // Canales de ejemplo (se muestran cuando no hay conexión; el servidor envía los reales)
@@ -76,6 +79,11 @@
     relay: false,
     relayReason: '',
     relayRequested: false,
+    relayRequestedAt: 0,
+    relaySince: 0,
+    ping: null,
+    pingTimer: null,
+    audioWatch: null,
     relayCtx: null,
     relaySource: null,
     relayProcessor: null,
@@ -101,6 +109,24 @@
 
   function send(obj) {
     if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify(obj));
+  }
+
+  // ---------------- Ping (latencia estilo TeamSpeak) ----------------
+  function startPing() {
+    stopPing();
+    state.pingTimer = setInterval(() => {
+      if (!state.connected) return;
+      send({ type: 'ping', ts: Date.now() });
+    }, 5000);
+    send({ type: 'ping', ts: Date.now() });
+  }
+
+  function stopPing() {
+    if (state.pingTimer) {
+      clearInterval(state.pingTimer);
+      state.pingTimer = null;
+    }
+    state.ping = null;
   }
 
   function emitRoster() {
@@ -169,6 +195,7 @@
         clearTimeout(timeout);
         state.connected = true;
         send({ type: 'hello', name, department, ownerPassword: ownerPassword || '' });
+        startPing();
         emit('connected', { url });
         resolve(true);
       };
@@ -196,6 +223,8 @@
         state.members.clear();
         state.userlist = [];
         state.isOwner = false;
+        stopPing();
+        stopAudioWatch();
         resetRelay();
         closeAllPeers();
         emit('disconnected');
@@ -221,6 +250,8 @@
     state.userlist = [];
     state.isOwner = false;
     state.broadcastActive = false;
+    stopPing();
+    stopAudioWatch();
     stopBroadcastCapture();
     resetRelay();
     closeAllPeers();
@@ -266,7 +297,7 @@
         emitRoster();
         // Al ser los recién llegados, NOSOTROS iniciamos la conexión con cada uno
         ensureMic().then((okMic) => {
-          if (!okMic) return;
+          if (!okMic) emit('error', 'No se pudo abrir tu micrófono: vas a poder escuchar, pero no hablar.');
           if (msg.relay) {
             state.relayRequested = true;
             enableRelay('El canal está en modo compatibilidad.').catch((err) =>
@@ -277,7 +308,7 @@
           for (const m of msg.members || []) {
             if (m.id !== state.myId) initiatePeer(m.id);
           }
-          scheduleFallbackCheck(msg.members);
+          startAudioWatch(msg.members);
         });
         break;
       }
@@ -288,7 +319,7 @@
         emitRoster();
         // Si la versión del recién llegado es vieja, quizá nunca pida el modo
         // compatibilidad. Vigilamos igual desde este lado.
-        if (state.channel && !state.relay) scheduleFallbackCheck([...state.members.values()]);
+        if (state.channel && !state.relay) startAudioWatch([...state.members.values()]);
         break;
       }
 
@@ -332,10 +363,21 @@
         if (msg.enabled) {
           state.relayRequested = true;
           enableRelay(msg.reason || 'No se pudo conectar el audio directo.').catch((err) =>
-            emit('error', 'No se pudo iniciar el modo compatibilidad: ' + err.message)
+            emit('error', 'No se pudo iniciar el modo relay: ' + err.message)
           );
+        } else {
+          disableRelay('Conexión directa restablecida.');
         }
         break;
+
+      case 'pong': {
+        const sent = Number(msg.ts || 0);
+        if (sent) {
+          state.ping = Math.max(0, Math.round(Date.now() - sent));
+          emit('ping', state.ping);
+        }
+        break;
+      }
 
       case 'kicked':
         // Nos sacaron del canal (por ejemplo, lo eliminó un supervisor)
@@ -510,7 +552,8 @@
     state.relayNextTime = 0;
   }
 
-  let fallbackTimer = null;
+  let fallbackTimer = null; // compatibilidad con código viejo
+  let directDeadline = 0;
 
   function clearFallbackTimer() {
     if (fallbackTimer) {
@@ -519,12 +562,23 @@
     }
   }
 
+  function stopAudioWatch() {
+    if (state.audioWatch) {
+      clearInterval(state.audioWatch);
+      state.audioWatch = null;
+    }
+    clearFallbackTimer();
+    directDeadline = 0;
+  }
+
   function resetRelay() {
     state.relay = false;
     state.relayReason = '';
     state.relayRequested = false;
+    state.relayRequestedAt = 0;
+    state.relaySince = 0;
     stopRelayAudio();
-    clearFallbackTimer();
+    stopAudioWatch();
     for (const entry of state.peers.values()) {
       if (entry.audio) entry.audio.muted = false;
     }
@@ -536,7 +590,9 @@
     state.relay = true;
     state.relayReason = reason || '';
     state.relayRequested = true;
-    clearFallbackTimer();
+    state.relayRequestedAt = Date.now();
+    state.relaySince = Date.now();
+    stopAudioWatch();
     // No cerramos las conexiones WebRTC: si funcionan, las silenciamos para
     // no escuchar dos veces. Así las versiones viejas de la app siguen oyendo.
     for (const entry of state.peers.values()) {
@@ -546,32 +602,77 @@
     const ok = await startRelayAudio();
     if (!ok) {
       state.relay = false;
+      state.relaySince = 0;
       stopRelayAudio();
       emit('relay', { enabled: false, reason: 'No se pudo abrir el micrófono.' });
     }
     return ok;
   }
 
+  function disableRelay(reason) {
+    if (!state.relay) return;
+    state.relay = false;
+    state.relayReason = '';
+    state.relayRequested = false;
+    state.relayRequestedAt = 0;
+    state.relaySince = 0;
+    stopRelayAudio();
+    for (const entry of state.peers.values()) {
+      if (entry.audio) entry.audio.muted = false;
+    }
+    emit('relay', { enabled: false, reason: reason || '' });
+    // Al volver a directa, cada cliente vigila de nuevo su propia conexión.
+    if (state.channel) startAudioWatch([...state.members.values()]);
+  }
+
   function requestRelay(reason) {
-    if (state.relay || state.relayRequested || !state.channel || !state.connected) return;
+    if (state.relay || !state.channel || !state.connected) return;
+    const now = Date.now();
+    // Si ya lo pedimos y el servidor no respondió, reintentamos cada 5 s.
+    if (state.relayRequested && now - state.relayRequestedAt < 5000) return;
     state.relayRequested = true;
+    state.relayRequestedAt = now;
     send({ type: 'relay-needed', reason: reason || '' });
     emit('relay-request', { reason: reason || '' });
   }
 
-  function scheduleFallbackCheck(members) {
-    clearFallbackTimer();
+  // Vigilante del audio directo: si en unos segundos las PCs no se conectan
+  // (o la conexión falla), pasa solo al relay. No hay botón que activar.
+  function startAudioWatch(members) {
+    stopAudioWatch();
     const others = (members || []).filter((m) => m.id !== state.myId);
     if (!others.length) return;
-    fallbackTimer = setTimeout(() => {
-      fallbackTimer = null;
-      if (state.relay || !state.channel) return;
-      const notConnected = others.some((m) => {
+    directDeadline = Date.now() + 5500;
+    state.audioWatch = setInterval(() => {
+      if (!state.channel) { stopAudioWatch(); return; }
+      if (state.relay) { stopAudioWatch(); return; }
+      const list = [...state.members.values()].filter((m) => m.id !== state.myId);
+      if (!list.length) { stopAudioWatch(); return; }
+
+      let failed = false;
+      let allConnected = true;
+      for (const m of list) {
         const entry = state.peers.get(m.id);
-        return !entry || entry.pc.connectionState !== 'connected';
-      });
-      if (notConnected) requestRelay('La conexión directa no se completó.');
-    }, 8000);
+        if (!entry) { allConnected = false; continue; }
+        const cs = entry.pc.connectionState;
+        const ics = entry.pc.iceConnectionState;
+        if (cs === 'failed' || ics === 'failed') failed = true;
+        if (cs !== 'connected') allConnected = false;
+      }
+
+      if (failed) {
+        requestRelay('La conexión directa falló.');
+        return;
+      }
+      if (allConnected) {
+        stopAudioWatch();
+        emit('audio-direct', true);
+        return;
+      }
+      if (Date.now() >= directDeadline) {
+        requestRelay('La conexión directa no se completó a tiempo.');
+      }
+    }, 2500);
   }
 
   function handleRelayAudio(data) {
@@ -742,6 +843,9 @@
       for (const track of state.localStream.getAudioTracks()) {
         pc.addTrack(track, state.localStream);
       }
+    } else {
+      // Sin micrófono (permiso denegado o solo escucha): igual recibimos audio.
+      try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch {}
     }
 
     pc.onicecandidate = (e) => {
@@ -780,12 +884,24 @@
       }
     };
 
+    pc.oniceconnectionstatechange = () => {
+      const ice = pc.iceConnectionState;
+      emit('peer-ice', { id, iceConnectionState: ice });
+      if (state.relay) return;
+      if (ice === 'failed') requestRelay('La conexión directa falló (ICE).');
+    };
+
     return entry;
   }
 
   async function handleSignal(from, data) {
     if (!data) return;
-    const entry = getOrCreatePeer(from);
+    let existing = state.peers.get(from);
+    if (existing && (existing.pc.connectionState === 'failed' || existing.pc.connectionState === 'closed')) {
+      closePeer(from);
+      existing = null;
+    }
+    const entry = existing || getOrCreatePeer(from);
     const pc = entry.pc;
 
     if (data.offer) {
@@ -841,6 +957,22 @@
     }
     resetRelay();
     send({ type: 'join', channel });
+    return true;
+  }
+
+  // Reintenta la conexión directa: apaga el relay (si estaba activo), cierra
+  // las conexiones actuales y vuelve a negociar WebRTC con cada compañero.
+  async function resetAudio(reason) {
+    if (!state.channel) return false;
+    if (state.relay) {
+      send({ type: 'relay-off' });
+      disableRelay(reason || 'Reintentando conexión directa.');
+    }
+    closeAllPeers();
+    const members = [...state.members.values()].filter((m) => m.id !== state.myId);
+    for (const m of members) initiatePeer(m.id);
+    if (members.length) startAudioWatch(members);
+    emit('audio-reset', { reason: reason || '' });
     return true;
   }
 
@@ -1037,6 +1169,7 @@
     broadcastUp,
     requestRelay: (reason) => requestRelay(reason || 'Activado manualmente.'),
     enableRelay: (reason) => enableRelay(reason || 'Activado manualmente.'),
+    resetAudio: (reason) => resetAudio(reason || 'Reintentando conexión directa.'),
     setSettings,
     setVolume,
     setMicDevice,

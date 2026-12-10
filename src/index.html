@@ -2,13 +2,13 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <title>CAD | AYUNTAMIENTO | Los Angeles</title>
+  <title>Radio | AYUNTAMIENTO | Los Angeles</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
 
 <header class="topbar">
-  <div class="brand"><img class="brand-logo" src="assets/app-icon.png" alt="Escudo de la Ciudad de Los Angeles"> CAD <span class="brand-sub">| AYUNTAMIENTO |</span> Los Angeles</div>
+  <div class="brand"><img class="brand-logo" src="assets/app-icon.png" alt="Escudo de la Ciudad de Los Angeles"> Radio <span class="brand-sub">| AYUNTAMIENTO |</span> Los Angeles</div>
   <div class="topbar-right">
     <span id="user-chip" class="pill user-chip">👤 Invitado</span>
     <button id="logout-btn" class="btn btn-small hidden" type="button" title="Cerrar sesión">🔒 Salir</button>
@@ -51,55 +51,6 @@
               title="Ventanita siempre encima del juego con el estado de la radio">🖥️ Radio flotante en el juego</button>
     </section>
 
-    <section class="panel">
-      <h2>Canales</h2>
-      <div id="channel-list" class="channel-list"></div>
-      <div class="field-row">
-        <button id="channel-new" class="btn full">➕ Crear canal</button>
-        <button id="radio-leave" class="btn full hidden">🚪 Salir del canal</button>
-      </div>
-      <div class="muted small">🔒 privado · etiqueta = solo esa sección</div>
-
-      <!-- Formulario para crear canales -->
-      <div id="channel-form" class="channel-form hidden">
-        <div class="field"><label>Nombre del canal</label>
-          <input id="channel-name" placeholder="Ej: Unidad K9 · Aéreo" maxlength="32" />
-        </div>
-        <div class="field"><label>Sección</label>
-          <input id="channel-cat" list="channel-cat-list" placeholder="Ej: Departamentos · Operaciones · Privados" maxlength="24" />
-          <datalist id="channel-cat-list"></datalist>
-        </div>
-        <div class="field-row">
-          <div class="field"><label>Visibilidad</label>
-            <select id="channel-vis">
-              <option value="dept" selected>Solo mi departamento</option>
-              <option value="private">🔒 Privado (invitación)</option>
-              <option value="general">General (todos)</option>
-            </select>
-          </div>
-          <div class="field"><label>Departamento</label><select id="channel-dept"></select></div>
-        </div>
-        <div id="channel-invite-wrap" class="hidden">
-          <div class="muted small">Invita ahora (también podrás invitar después con ＋ en la lista):</div>
-          <div id="channel-invite-list" class="invite-list"></div>
-        </div>
-        <div class="field-row">
-          <button id="channel-create-ok" class="btn btn-primary full">Crear canal</button>
-          <button id="channel-create-cancel" class="btn full">Cancelar</button>
-        </div>
-      </div>
-
-      <!-- Caja para invitar a un canal privado ya creado -->
-      <div id="channel-invite-box" class="channel-form hidden">
-        <div class="muted small">Invitar a <strong id="channel-invite-name"></strong>:</div>
-        <div id="channel-invite-users" class="invite-list"></div>
-        <div class="field-row">
-          <button id="channel-invite-ok" class="btn btn-primary full">Invitar</button>
-          <button id="channel-invite-cancel" class="btn full">Cerrar</button>
-        </div>
-      </div>
-    </section>
-
     <section id="admin-panel" class="panel hidden">
       <h2>👑 Administración de roles</h2>
       <div class="muted small">Rol de cada persona conectada:</div>
@@ -112,15 +63,6 @@
           <button id="admin-apply-offline" class="btn btn-primary btn-small" type="button">Asignar</button>
         </div>
       </div>
-    </section>
-
-    <section class="panel">
-      <h2>En el canal</h2>
-      <ul id="member-list" class="member-list"><li class="muted">Sin conexión</li></ul>
-      <div id="radio-audio-mode" class="radio-audio-mode muted small"></div>
-      <button id="broadcast-button" class="btn full broadcast-button" type="button" disabled
-              title="Tu voz se escucha en TODOS los canales, estés donde estés">📢 Hablar a TODOS los canales</button>
-      <div id="broadcast-status" class="muted small">Entrá a un canal para usar el altavoz general.</div>
     </section>
 
     <section class="panel">
@@ -160,50 +102,105 @@
       <div id="ptt-note" class="muted small"></div>
     </section>
 
-    <section class="panel">
-      <h2>Registro de radio</h2>
-      <div id="radio-chat" class="radio-chat"></div>
-      <div class="chat-input">
-        <input id="radio-chat-input" placeholder="Mensaje de radio…" />
-        <button id="radio-chat-send" class="btn">➤</button>
-      </div>
-    </section>
-
-    <section id="link-panel" class="panel hidden">
-      <h2>🔗 Enlace con el bot (Discord)</h2>
-      <div class="field">
-        <label>Dirección</label>
-        <input id="link-url" placeholder="http://localhost:8790" spellcheck="false" />
-      </div>
-      <div class="field">
-        <label>Clave</label>
-        <input id="link-key" type="password" placeholder="La misma clave que en el bot" />
-      </div>
-      <button id="link-save" class="btn btn-primary full">Guardar y probar</button>
-      <div id="link-status" class="muted small"></div>
-      <div class="muted small">El bot también responde <b>/dni C1234567</b> (o el DNI viejo con formato CA-########).</div>
-    </section>
   </aside>
 
   <!-- ==================== PANEL PRINCIPAL ==================== -->
   <main class="main">
     <nav class="tabs">
-      <button class="tab active" data-tab="despacho">🚨 Despacho <span class="tab-count hidden" data-count="despacho"></span></button>
-      <button class="tab hidden" id="tab-btn-mapa" data-tab="mapa">🗺️ Mapa</button>
-      <button class="tab" data-tab="unidades">🚓 Unidades <span class="tab-count hidden" data-count="unidades"></span></button>
-      <button class="tab" data-tab="roster">👥 Roster</button>
-      <button class="tab" data-tab="bolos">🔎 BOLOs <span class="tab-count hidden" data-count="bolos"></span></button>
-      <button class="tab" data-tab="vehiculos">🚗 Vehículos <span class="tab-count hidden" data-count="vehiculos"></span></button>
-      <button class="tab" data-tab="multas">🧾 Multas <span class="tab-count hidden" data-count="multas"></span></button>
-      <button class="tab" data-tab="ordenes">⚖️ Órdenes <span class="tab-count hidden" data-count="ordenes"></span></button>
-      <button class="tab" data-tab="registros">📇 Registros</button>
-      <button class="tab hidden" id="tab-btn-erlc" data-tab="erlc">🟢 ER:LC</button>
-      <button class="tab" data-tab="historial">📜 Historial</button>
+      <button class="tab active" data-tab="radio">📻 Radio</button>
       <button class="tab" data-tab="audio">🎧 Audio</button>
     </nav>
 
+    <!-- Radio (vista principal estilo TeamSpeak) -->
+    <section id="tab-radio" class="tab-content active">
+      <div id="radio-banner" class="panel radio-banner">
+        <div class="radio-banner-main">
+          <div class="radio-banner-title">📻 <span id="rb-channel">Sin canal</span></div>
+          <div class="muted small" id="rb-server">Radio desconectado</div>
+        </div>
+        <div class="radio-banner-stats">
+          <span class="pill pill-off" id="rb-mode">⚪ Desconectado</span>
+          <span class="pill pill-off" id="rb-ping">— ms</span>
+          <span class="pill pill-off" id="rb-users">0 en línea</span>
+        </div>
+      </div>
+
+      <div class="radio-console">
+        <div class="radio-col">
+          <section class="panel">
+            <h2>Canales</h2>
+            <div id="channel-list" class="channel-list"></div>
+            <div class="field-row">
+              <button id="channel-new" class="btn full">➕ Crear canal</button>
+              <button id="radio-leave" class="btn full hidden">🚪 Salir del canal</button>
+            </div>
+            <div class="muted small">🔒 privado · etiqueta = solo esa sección</div>
+
+            <!-- Formulario para crear canales -->
+            <div id="channel-form" class="channel-form hidden">
+              <div class="field"><label>Nombre del canal</label>
+                <input id="channel-name" placeholder="Ej: Unidad K9 · Aéreo" maxlength="32" />
+              </div>
+              <div class="field"><label>Sección</label>
+                <input id="channel-cat" list="channel-cat-list" placeholder="Ej: Departamentos · Operaciones · Privados" maxlength="24" />
+                <datalist id="channel-cat-list"></datalist>
+              </div>
+              <div class="field-row">
+                <div class="field"><label>Visibilidad</label>
+                  <select id="channel-vis">
+                    <option value="dept" selected>Solo mi departamento</option>
+                    <option value="private">🔒 Privado (invitación)</option>
+                    <option value="general">General (todos)</option>
+                  </select>
+                </div>
+                <div class="field"><label>Departamento</label><select id="channel-dept"></select></div>
+              </div>
+              <div id="channel-invite-wrap" class="hidden">
+                <div class="muted small">Invita ahora (también podrás invitar después con ＋ en la lista):</div>
+                <div id="channel-invite-list" class="invite-list"></div>
+              </div>
+              <div class="field-row">
+                <button id="channel-create-ok" class="btn btn-primary full">Crear canal</button>
+                <button id="channel-create-cancel" class="btn full">Cancelar</button>
+              </div>
+            </div>
+
+            <!-- Caja para invitar a un canal privado ya creado -->
+            <div id="channel-invite-box" class="channel-form hidden">
+              <div class="muted small">Invitar a <strong id="channel-invite-name"></strong>:</div>
+              <div id="channel-invite-users" class="invite-list"></div>
+              <div class="field-row">
+                <button id="channel-invite-ok" class="btn btn-primary full">Invitar</button>
+                <button id="channel-invite-cancel" class="btn full">Cerrar</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="radio-col">
+          <section class="panel">
+            <h2>En el canal</h2>
+            <ul id="member-list" class="member-list"><li class="muted">Sin conexión</li></ul>
+            <div id="radio-audio-mode" class="radio-audio-mode muted small"></div>
+            <button id="broadcast-button" class="btn full broadcast-button" type="button" disabled
+                    title="Tu voz se escucha en TODOS los canales, estés donde estés">📢 Hablar a TODOS los canales</button>
+            <div id="broadcast-status" class="muted small">Entrá a un canal para usar el altavoz general.</div>
+          </section>
+
+          <section class="panel">
+            <h2>Registro de radio</h2>
+            <div id="radio-chat" class="radio-chat"></div>
+            <div class="chat-input">
+              <input id="radio-chat-input" placeholder="Mensaje de radio…" />
+              <button id="radio-chat-send" class="btn">➤</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
     <!-- Despacho -->
-    <section id="tab-despacho" class="tab-content active">
+    <section id="tab-despacho" class="tab-content">
       <div id="stats-row" class="stats-row"></div>
       <div class="panel">
         <div class="panel-head">
@@ -490,9 +487,13 @@
       </div>
 
       <div class="panel">
-        <h2>🔁 Audio compatible</h2>
-        <div class="muted small">Si vos y tu compañero no se escuchan, activá este modo. El audio viaja por el servidor y funciona aunque la red bloquee la conexión directa entre las PCs.</div>
-        <button id="audio-relay-btn" class="btn full" type="button">Activar modo compatibilidad</button>
+        <h2>🔗 Conexión de audio (directa + respaldo)</h2>
+        <div class="muted small">La radio intenta siempre la <b>conexión directa</b> entre las PCs. Si en unos segundos no se escuchan, cambia sola al <b>relay</b> por el servidor, sin que nadie tenga que activar nada.</div>
+        <div id="audio-link-status" class="radio-audio-mode muted small"></div>
+        <div class="field-row" style="margin-top:8px">
+          <button id="audio-direct-retry" class="btn full" type="button">🔄 Reintentar conexión directa</button>
+          <button id="audio-force-relay" class="btn full" type="button">📡 Forzar relay</button>
+        </div>
         <div class="muted small" id="audio-relay-note"></div>
       </div>
 
@@ -535,9 +536,9 @@
 <!-- Pantalla de acceso (contraseña para el MDT) -->
 <div id="login-overlay" class="login-overlay">
   <div class="login-card">
-    <div class="login-emblem" aria-hidden="true">CAD</div>
-    <div class="login-title">CAD <span>| AYUNTAMIENTO |</span> Los Angeles</div>
-    <div class="login-sub">Contraseña del MDT</div>
+    <div class="login-emblem" aria-hidden="true">📻</div>
+    <div class="login-title">Radio <span>| AYUNTAMIENTO |</span> Los Angeles</div>
+    <div class="login-sub">Acceso a la radio</div>
     <div class="login-row login-name-row">
       <input id="login-name" type="text" maxlength="40" placeholder="Tu nombre de oficial (se guarda)" autocomplete="off" spellcheck="false" />
     </div>
@@ -546,7 +547,7 @@
       <button id="login-enter" class="btn btn-primary" type="button">Entrar</button>
     </div>
     <div id="login-error" class="login-error hidden">❌ Contraseña incorrecta. Probá de nuevo.</div>
-    <div class="login-hint muted small">🏛️ MDT general · La Realidad RP · tu nombre y rango quedan guardados</div>
+    <div class="login-hint muted small">🏛️ Radio de voz · La Realidad RP · tu nombre y rango quedan guardados</div>
   </div>
 </div>
 

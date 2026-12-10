@@ -163,6 +163,8 @@ function isStaffRole(role) {
 }
 
 function sectionAllowed(tab) {
+  // La radio principal y el audio están siempre disponibles para todos.
+  if (tab === 'radio' || tab === 'audio') return true;
   if (currentRole === 'Propietario') return true;
   return (ROLE_SECTIONS[currentRole] || ROLE_SECTIONS.Miembro).includes(tab);
 }
@@ -1689,56 +1691,107 @@ function renderMembers(list) {
     </li>`).join('');
 }
 
-// Estado del audio: directo (WebRTC) o modo compatibilidad (por el servidor).
+// Estado del audio: directo (WebRTC P2P) o relay automático (por el servidor).
 function renderAudioMode() {
-  const box = $('#radio-audio-mode');
-  if (!box) return;
   const st = Radio.state;
-  const btn = $('#audio-relay-btn');
-  const note = $('#audio-relay-note');
-  box.className = 'radio-audio-mode muted small';
-
-  if (!st.connected) {
-    box.textContent = 'Radio desconectado.';
-    if (btn) { btn.disabled = false; btn.textContent = 'Activar modo compatibilidad'; }
-    if (note) note.textContent = '';
-    return;
-  }
-  if (!st.channel) {
-    box.classList.add('warn');
-    box.textContent = '⚠️ Entrá a un canal para hablar.';
-    if (btn) { btn.disabled = false; btn.textContent = 'Activar modo compatibilidad'; }
-    if (note) note.textContent = '';
-    return;
-  }
-  if (st.relay) {
-    box.classList.add('ok');
-    box.textContent = '🔁 Modo compatibilidad: el audio viaja por el servidor.';
-    if (btn) { btn.disabled = true; btn.textContent = 'Modo compatibilidad activo'; }
-    if (note) note.textContent = st.relayReason || 'El audio se está retransmitiendo por el servidor.';
-    return;
-  }
-
-  const peers = [...st.peers.values()];
-  const failed = peers.some((p) => p.pc.connectionState === 'failed');
+  const peers = [...st.peers.entries()].map(([id, entry]) => ({
+    id,
+    pc: entry.pc,
+    name: (st.members.get(id) || {}).name || 'Compañero',
+  }));
   const connected = peers.filter((p) => p.pc.connectionState === 'connected').length;
-  if (failed) {
-    box.classList.add('bad');
-    box.textContent = '⚠️ No se pudo conectar el audio directo. Activá el modo compatibilidad.';
-  } else if (peers.length && connected === peers.length) {
-    box.classList.add('ok');
-    box.textContent = '🎧 Audio directo conectado.';
-  } else if (peers.length) {
-    box.classList.add('warn');
-    box.textContent = '⏳ Conectando audio directo…';
-  } else {
-    box.textContent = 'Esperando compañeros en el canal.';
+  const failed = peers.some((p) => p.pc.connectionState === 'failed' || p.pc.iceConnectionState === 'failed');
+
+  // ---- Banner superior (estilo TeamSpeak) ----
+  const rbChannel = $('#rb-channel');
+  const rbServer = $('#rb-server');
+  const rbMode = $('#rb-mode');
+  const rbPing = $('#rb-ping');
+  const rbUsers = $('#rb-users');
+
+  if (rbChannel) rbChannel.textContent = st.channel || 'Sin canal';
+  if (rbServer) {
+    let host = '';
+    try { host = st.serverUrl ? new URL(st.serverUrl).host : ''; } catch { host = st.serverUrl || ''; }
+    rbServer.textContent = st.connected
+      ? `Conectado a ${host || 'servidor'} · ${st.name || 'sin nombre'}`
+      : 'Radio desconectado';
   }
-  if (btn) {
-    btn.disabled = false;
-    btn.textContent = 'Activar modo compatibilidad';
+  if (rbPing) rbPing.textContent = st.ping == null ? '— ms' : st.ping + ' ms';
+  if (rbUsers) {
+    rbUsers.textContent = st.connected
+      ? (st.userlist.length ? st.userlist.length + ' en línea' : st.members.size + ' en canal')
+      : '0 en línea';
   }
-  if (note) note.textContent = '';
+  if (rbMode) {
+    rbMode.className = 'pill';
+    if (!st.connected) { rbMode.classList.add('pill-off'); rbMode.textContent = '⚪ Desconectado'; }
+    else if (st.relay) { rbMode.classList.add('relay'); rbMode.textContent = '🔁 Relay'; }
+    else if (peers.length && failed) { rbMode.classList.add('bad'); rbMode.textContent = '⚠️ Directa con problemas'; }
+    else if (peers.length && connected === peers.length) { rbMode.classList.add('ok'); rbMode.textContent = '🎧 Directa'; }
+    else if (peers.length) { rbMode.classList.add('relay'); rbMode.textContent = '⏳ Conectando'; }
+    else { rbMode.classList.add('pill-off'); rbMode.textContent = st.channel ? '🎧 Directa lista' : '⚪ Sin canal'; }
+  }
+
+  // ---- Panel "En el canal" ----
+  const box = $('#radio-audio-mode');
+  if (box) {
+    box.className = 'radio-audio-mode muted small';
+    if (!st.connected) {
+      box.textContent = 'Radio desconectado.';
+    } else if (!st.channel) {
+      box.classList.add('warn');
+      box.textContent = '⚠️ Entrá a un canal para hablar.';
+    } else if (st.relay) {
+      box.classList.add('ok');
+      box.textContent = '🔁 Relay automático: el audio viaja por el servidor.';
+    } else if (!peers.length) {
+      box.textContent = 'Esperando compañeros en el canal.';
+    } else if (failed) {
+      box.classList.add('bad');
+      box.textContent = '📡 Reintentando audio directo…';
+    } else if (connected === peers.length) {
+      box.classList.add('ok');
+      box.textContent = `🎧 Conexión directa (P2P) · ${connected}/${peers.length}`;
+    } else {
+      box.classList.add('warn');
+      box.textContent = `⏳ Conectando audio directo… ${connected}/${peers.length}`;
+    }
+    // Detalle por compañero
+    if (st.channel && peers.length) {
+      const rows = peers.map((p) => {
+        const cs = p.pc.connectionState;
+        const cls = st.relay ? 'relay' : (cs === 'connected' ? 'ok' : cs === 'failed' ? 'bad' : 'warn');
+        const label = st.relay ? 'relay' : (cs === 'connected' ? 'directa' : cs === 'failed' ? 'falló' : 'conectando');
+        return `<div class="audio-peer ${cls}"><span class="dot"></span><span>${esc(p.name)} · ${label}</span></div>`;
+      }).join('');
+      box.innerHTML += '<div style="margin-top:4px">' + rows + '</div>';
+    }
+  }
+
+  // ---- Panel de la pestaña Audio ----
+  const linkStatus = $('#audio-link-status');
+  if (linkStatus) {
+    linkStatus.className = 'radio-audio-mode muted small';
+    if (!st.connected) {
+      linkStatus.textContent = 'Radio desconectado.';
+    } else if (!st.channel) {
+      linkStatus.textContent = 'Entrá a un canal para conectar el audio.';
+    } else if (st.relay) {
+      linkStatus.classList.add('ok');
+      linkStatus.textContent = '🔁 Relay activo (compatibilidad automática).';
+    } else if (!peers.length) {
+      linkStatus.textContent = 'Sin compañeros en el canal.';
+    } else if (connected === peers.length) {
+      linkStatus.classList.add('ok');
+      linkStatus.textContent = `🎧 Conexión directa con ${connected} compañero(s).`;
+    } else {
+      linkStatus.classList.add('warn');
+      linkStatus.textContent = `⏳ Conectando… ${connected}/${peers.length}`;
+    }
+  }
+  const note = $('#audio-relay-note');
+  if (note) note.textContent = st.relay ? (st.relayReason || 'El audio va por el servidor.') : '';
 }
 
 // ---- Caja del propietario (crear contraseña / iniciar sesión) ----
@@ -1976,7 +2029,20 @@ function onRadioEvent(event, payload) {
       break;
 
     case 'relay':
-      if (payload && payload.enabled) flash('🔁 Modo compatibilidad activado');
+      if (payload && payload.enabled) {
+        flash('🔁 Relay automático activado (el audio va por el servidor)');
+      } else if (payload && payload.enabled === false) {
+        if (/micr[oó]fono/i.test(payload.reason || '')) flash('⚠️ No se pudo abrir el micrófono para el relay.');
+        else flash('🎧 Conexión directa restablecida');
+      }
+      renderAudioMode();
+      break;
+
+    case 'ping':
+    case 'peer-state':
+    case 'peer-ice':
+    case 'audio-direct':
+    case 'audio-reset':
       renderAudioMode();
       break;
 
@@ -2288,14 +2354,23 @@ function wireRadio() {
     });
   }
 
-  // ---- Modo compatibilidad (audio por el servidor) ----
-  const relayBtn = $('#audio-relay-btn');
-  if (relayBtn) {
-    relayBtn.addEventListener('click', () => {
+  // ---- Conexión de audio (directa + relay automático) ----
+  const directRetry = $('#audio-direct-retry');
+  if (directRetry) {
+    directRetry.addEventListener('click', () => {
       if (!Radio.state.connected) { showRadioError('Primero conéctate al servidor de radio.'); return; }
       if (!Radio.state.channel) { showRadioError('Entrá a un canal primero.'); return; }
-      Radio.requestRelay('Activado manualmente.');
-      flash('🔁 Activando modo compatibilidad…');
+      Radio.resetAudio('Reintentando conexión directa.');
+      flash('🔄 Reintentando conexión directa…');
+    });
+  }
+  const forceRelay = $('#audio-force-relay');
+  if (forceRelay) {
+    forceRelay.addEventListener('click', () => {
+      if (!Radio.state.connected) { showRadioError('Primero conéctate al servidor de radio.'); return; }
+      if (!Radio.state.channel) { showRadioError('Entrá a un canal primero.'); return; }
+      Radio.requestRelay('Relay forzado manualmente.');
+      flash('📡 Forzando relay…');
     });
   }
 
@@ -2709,7 +2784,9 @@ async function syncWebCitizens({ silent = true } = {}) {
 }
 
 function wireLink() {
-  $('#link-save').addEventListener('click', async () => {
+  const saveBtn = $('#link-save');
+  if (!saveBtn) return; // en la versión radio-only no existe el panel del bot
+  saveBtn.addEventListener('click', async () => {
     saveLinkPrefs();
     if (!linkCfg.url) { flash('Escribe la dirección del bot.'); renderLinkStatus(); return; }
     if (!linkCfg.key) { flash('Escribe la clave del enlace.'); renderLinkStatus(); return; }
@@ -3162,7 +3239,7 @@ function updateErlcVisibility() {
     // los policías (Miembro) tienen acceso al mapa 2D en vivo.
     const sec = $('#tab-erlc');
     if (sec && sec.classList.contains('active')) {
-      const home = document.querySelector('.tab[data-tab="despacho"]');
+      const home = document.querySelector('.tab[data-tab="radio"]');
       if (home) home.click();
     }
     if (erlc.connected) erlcDisconnect();
@@ -3673,10 +3750,10 @@ function wireLogin() {
     overlay.classList.add('hidden');
     input.value = '';
     applyRoleUI();
-    // Directo al MDT general (vista principal)
-    const home = document.querySelector('.tab[data-tab="despacho"]');
+    // Directo a la radio (vista principal)
+    const home = document.querySelector('.tab[data-tab="radio"]');
     if (home) home.click();
-    flash('🔓 Bienvenido al MDT general, ' + currentUserName);
+    flash('🔓 Bienvenido a la radio, ' + currentUserName);
   };
   $('#login-enter').addEventListener('click', entrar);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });

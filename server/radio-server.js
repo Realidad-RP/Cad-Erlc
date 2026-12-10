@@ -676,6 +676,27 @@ function buildServer(wss, httpServer, port, iceServers) {
           break;
         }
 
+        // Un cliente pidió volver a intentar la conexión directa (WebRTC).
+        // Se apaga el relay del canal para que todos vuelvan a negociar P2P.
+        case 'relay-off': {
+          if (!client.channel) break;
+          if (!relayChannels.has(client.channel)) break;
+          relayChannels.delete(client.channel);
+          broadcastToChannel(client.channel, {
+            type: 'relay-mode',
+            enabled: false,
+            reason: 'Conexión directa restablecida.',
+          });
+          console.log(`[Radio] Canal "${client.channel}" volvió a conexión directa por ${client.name}`);
+          break;
+        }
+
+        // Latencia (estilo TeamSpeak)
+        case 'ping': {
+          send(ws, { type: 'pong', ts: msg.ts });
+          break;
+        }
+
         case 'leave': {
           if (client.channel) {
             const old = client.channel;

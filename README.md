@@ -1,6 +1,8 @@
-# 🏛️ CAD | AYUNTAMIENTO | Los Angeles
+# 📻 Radio | AYUNTAMIENTO | Los Angeles
 
-CAD de escritorio (Windows) con **radio de voz real** para comunidades de **Emergency Response: Liberty County** (Roblox).
+> **v0.2.0 — Edición Radio (estilo TeamSpeak 3).** Esta versión es **solo radio de voz**: se quitaron de la interfaz Despacho, Mapa, Unidades, Roster, BOLOs, Vehículos, Multas, Órdenes, Registros, ER:LC e Historial. El audio intenta siempre la **conexión directa (P2P)** y, si en unos segundos no se escuchan, pasa **solo** al **relay por el servidor** sin activar nada a mano. Los datos viejos del CAD quedan guardados pero ocultos.
+
+Radio de escritorio (Windows) para comunidades de rol, nacida del CAD de **Emergency Response: Liberty County** (Roblox).
 
 > 🎮 **Proyecto del juego en Roblox:** la base jugable (selección de equipo, interfaz y spawns) está en [`roblox/`](roblox/README.md). Es independiente de este CAD y se instala copiando tres scripts en Roblox Studio.
 
