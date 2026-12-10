@@ -1,9 +1,9 @@
-// CAD | AYUNTAMIENTO | Los Angeles — Proceso principal de Electron
+﻿// CAD | AYUNTAMIENTO | Los Angeles â€” Proceso principal de Electron
 //
-// Aquí vive todo lo que necesita permisos especiales:
+// AquÃ­ vive todo lo que necesita permisos especiales:
 //  - La ventana de la app
-//  - El permiso de micrófono
-//  - La tecla global de push-to-talk (funciona aunque estés dentro de ER:LC)
+//  - El permiso de micrÃ³fono
+//  - La tecla global de push-to-talk (funciona aunque estÃ©s dentro de ER:LC)
 //  - El servidor de radio integrado (opcional, para alojar el radio)
 
 const { app, BrowserWindow, session, ipcMain, globalShortcut, screen } = require('electron');
@@ -16,7 +16,7 @@ let mainWindow = null;
 let splashWindow = null; // pantalla de bienvenida con el emblema
 let radioServer = null; // el servidor de radio, cuando esta PC lo aloja
 
-// Tiempo mínimo que se muestra la pantalla de bienvenida (ms)
+// Tiempo mÃ­nimo que se muestra la pantalla de bienvenida (ms)
 const SPLASH_MIN_MS = 2500;
 let appStartedAt = 0;
 
@@ -72,12 +72,12 @@ function createWindow() {
   // Cuando la interfaz termina de cargar, cerramos la pantalla de bienvenida
   mainWindow.webContents.once('did-finish-load', () => closeSplashSoon());
 
-  // Si cierran el CAD, la radio flotante también se cierra
+  // Si cierran el CAD, la radio flotante tambiÃ©n se cierra
   mainWindow.on('closed', () => {
     if (overlayWindow && !overlayWindow.isDestroyed()) overlayWindow.close();
   });
 
-  // Mostrar errores de la interfaz en la consola (útil para depurar)
+  // Mostrar errores de la interfaz en la consola (Ãºtil para depurar)
   mainWindow.webContents.on('console-message', (...args) => {
     let level, message, line, sourceId;
     if (args[0] && typeof args[0] === 'object' && 'message' in args[0]) {
@@ -91,13 +91,13 @@ function createWindow() {
   });
 }
 
-// ---------------- Permisos (micrófono) ----------------
+// ---------------- Permisos (micrÃ³fono) ----------------
 function setupPermissions() {
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => {
-    callback(true); // Es una app local: permitimos lo que necesite (micrófono)
+    callback(true); // Es una app local: permitimos lo que necesite (micrÃ³fono)
   });
-  // Hace que los nombres de micrófonos/parlantes estén disponibles al instante
-  // (enumerateDevices) sin tener que abrir primero el micrófono.
+  // Hace que los nombres de micrÃ³fonos/parlantes estÃ©n disponibles al instante
+  // (enumerateDevices) sin tener que abrir primero el micrÃ³fono.
   session.defaultSession.setPermissionCheckHandler(() => true);
 }
 
@@ -105,9 +105,9 @@ function setupPermissions() {
 // Detecta la tecla del PTT incluso cuando la app NO tiene el foco
 // (por ejemplo, mientras juegas ER:LC a pantalla completa).
 //
-// Usa un pequeño detector en PowerShell con GetAsyncKeyState (API de Windows).
-// Se usó PowerShell en lugar de librerías externas porque son firmadas por
-// Microsoft y el antivirus no las bloquea (algunas librerías de teclado son
+// Usa un pequeÃ±o detector en PowerShell con GetAsyncKeyState (API de Windows).
+// Se usÃ³ PowerShell en lugar de librerÃ­as externas porque son firmadas por
+// Microsoft y el antivirus no las bloquea (algunas librerÃ­as de teclado son
 // marcadas como "software potencialmente no deseado").
 function setupGlobalPTT() {
   let available = false;
@@ -268,7 +268,7 @@ function setupRadioServerIPC() {
     port: radioServer ? radioServer.port : null,
   }));
 
-  // IPs de la red local, para indicar a los compañeros dónde conectarse
+  // IPs de la red local, para indicar a los compaÃ±eros dÃ³nde conectarse
   ipcMain.handle('get-lan-ips', () => {
     const result = [];
     const ifaces = os.networkInterfaces();
@@ -283,8 +283,8 @@ function setupRadioServerIPC() {
   });
 }
 
-// ---------------- API de ER:LC (se consulta desde acá, sin CORS) ----------------
-// La server-key la escribe el usuario en la pestaña 🟢 ER:LC de la app.
+// ---------------- API de ER:LC (se consulta desde acÃ¡, sin CORS) ----------------
+// La server-key la escribe el usuario en la pestaÃ±a ðŸŸ¢ ER:LC de la app.
 function setupErlcIPC() {
   ipcMain.handle('erlc-request', async (_e, payload = {}) => {
     const { serverKey, path: apiPath, method = 'GET', body = null } = payload || {};
@@ -292,7 +292,7 @@ function setupErlcIPC() {
       return { ok: false, status: 0, error: 'Falta la server-key de ER:LC.' };
     }
     if (typeof apiPath !== 'string' || !apiPath.startsWith('/')) {
-      return { ok: false, status: 0, error: 'Ruta inválida.' };
+      return { ok: false, status: 0, error: 'Ruta invÃ¡lida.' };
     }
 
     const ctrl = new AbortController();
@@ -320,7 +320,7 @@ function setupErlcIPC() {
         ok: false,
         status: 0,
         error: err && err.name === 'AbortError'
-          ? 'Se agotó el tiempo de espera. ¿Tenés internet?'
+          ? 'Se agotÃ³ el tiempo de espera. Â¿TenÃ©s internet?'
           : String((err && err.message) || err),
       };
     } finally {
@@ -329,8 +329,8 @@ function setupErlcIPC() {
   });
 }
 
-// ---------------- Tecla global de pánico ----------------
-// Dispara el pánico aunque la app esté minimizada o jugando ER:LC a pantalla
+// ---------------- Tecla global de pÃ¡nico ----------------
+// Dispara el pÃ¡nico aunque la app estÃ© minimizada o jugando ER:LC a pantalla
 // completa (registro de atajos globales de Windows).
 function setupGlobalPanic() {
   let panicKey = 'F8';
@@ -348,7 +348,7 @@ function setupGlobalPanic() {
   const apply = () => {
     try { globalShortcut.unregisterAll(); } catch {}
     if (!panicKey) {
-      console.log('[Pánico] Tecla global desactivada.');
+      console.log('[PÃ¡nico] Tecla global desactivada.');
       return;
     }
     const accel = normalizeAccelerator(panicKey);
@@ -356,16 +356,16 @@ function setupGlobalPanic() {
       const ok = globalShortcut.register(accel, () => {
         if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.webContents.send('panic-hotkey');
-          mainWindow.flashFrame(true); // destella el ícono para avisar que salió la alerta
+          mainWindow.flashFrame(true); // destella el Ã­cono para avisar que saliÃ³ la alerta
           mainWindow.once('focus', () => {
             if (mainWindow && !mainWindow.isDestroyed()) mainWindow.flashFrame(false);
           });
         }
       });
-      if (ok) console.log(`[Pánico] Tecla global lista: ${panicKey}`);
-      else console.warn(`[Pánico] No se pudo registrar la tecla ${panicKey} (¿la usa otro programa?).`);
+      if (ok) console.log(`[PÃ¡nico] Tecla global lista: ${panicKey}`);
+      else console.warn(`[PÃ¡nico] No se pudo registrar la tecla ${panicKey} (Â¿la usa otro programa?).`);
     } catch (err) {
-      console.warn('[Pánico] Error al registrar la tecla:', err.message);
+      console.warn('[PÃ¡nico] Error al registrar la tecla:', err.message);
     }
   };
 
@@ -381,7 +381,7 @@ function setupGlobalPanic() {
 
 // ---------------- Radio flotante sobre el juego (overlay) ----------------
 // Es una ventanita siempre-encima que muestra el estado de la radio mientras
-// jugás ER:LC (como el overlay de Sonoran Radio). La maneja la interfaz.
+// jugÃ¡s ER:LC (como el overlay de Sonoran Radio). La maneja la interfaz.
 let overlayWindow = null;
 let lastOverlayState = null;
 let overlayCollapsed = false;
@@ -466,7 +466,7 @@ function setupOverlayIPC() {
     if (overlayWindow && !overlayWindow.isDestroyed()) overlayWindow.hide();
   });
 
-  // Flechita: guarda la radio como una pestañita chica y la vuelve a sacar
+  // Flechita: guarda la radio como una pestaÃ±ita chica y la vuelve a sacar
   // (se pide el estado deseado para que nunca quede "atorada" plegada)
   ipcMain.handle('overlay-collapse', (_e, data) => {
     const want = data && typeof data.collapsed === 'boolean' ? !!data.collapsed : !overlayCollapsed;
@@ -496,7 +496,7 @@ function setupOverlayIPC() {
     return { collapsed: overlayCollapsed };
   });
 
-  // Botón de pánico de la radio flotante: lo ejecuta el CAD (sonido + aviso a todos)
+  // BotÃ³n de pÃ¡nico de la radio flotante: lo ejecuta el CAD (sonido + aviso a todos)
   ipcMain.on('overlay-panic', (_e, data) => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('overlay-panic', data || {});
@@ -513,13 +513,19 @@ function setupOverlayIPC() {
     }
   });
 
+  ipcMain.on('overlay-volume', (_e, data) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('overlay-volume', data || {});
+    }
+  });
+
   ipcMain.on('overlay-open-cad', () => {
     if (mainWindow && !mainWindow.isDestroyed()) { mainWindow.show(); mainWindow.focus(); }
   });
 }
 
-// ---------------- Enlace CAD ↔ bot: valores locales de esta PC ----------------
-// La dirección y la clave del bot NO van en el repositorio ni en el .exe.
+// ---------------- Enlace CAD â†” bot: valores locales de esta PC ----------------
+// La direcciÃ³n y la clave del bot NO van en el repositorio ni en el .exe.
 // Se leen de un archivo local del usuario (link.config.json) para que, en la
 // PC del propietario, el CAD se enlace solo la primera vez.
 function readLinkDefaults() {
@@ -568,3 +574,4 @@ app.on('will-quit', () => {
     try { radioServer.close(); } catch {}
   }
 });
+

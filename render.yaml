@@ -8,7 +8,7 @@
 
 services:
   - type: web
-    name: cad-erlc-radio
+    name: rla-radio
     runtime: node
     rootDir: server
     buildCommand: npm install

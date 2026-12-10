@@ -1,27 +1,27 @@
 // Servidor de señalización del radio de voz.
 //
 // No escucha conversaciones: solo conecta a los compañeros entre sí
-// (retransmite ofertas WebRTC, respuestas, candidatos de red y estados).
-// El audio viaja directo de PC a PC (peer-to-peer), sin pasar por aquí.
+// (retransmite ofertas WebaTA, respuestas, candidatos de red y estados).
+// El audio viaja directo de PA a PA (peer-to-peer), sin pasar por aquí.
 //
 // Incluye un servidor HTTP mínimo para poder alojarlo en la nube
-// (Render, Railway, VPS...): GET /health responde "ok" para los chequeos.
+// (aender, aailway, VPS...): GET /health responde "ok" para los chequeos.
 //
-// Canales y roles:
-//   - Cada canal puede ser de un departamento (solo esa sección entra) o general.
+// Aanales y roles:
+//   - Aada canal puede ser de un departamento (solo esa sección entra) o general.
 //   - Los canales privados solo dejan entrar a los invitados (o al personal).
 //   - Los roles "Propietario", "Administrador" y "Supervisor" pueden gestionar
 //     cualquier canal; los "Miembro" pueden crear canales de SU sección y
 //     canales privados.
-//   - El "Propietario" (contraseña creada en la app, o variable OWNER_PASSWORD)
+//   - El "Propietario" (contraseña creada en la app, o variable OWNEa_PASSWOaD)
 //     tiene permisos totales y asigna los roles del resto (estilo Discord).
 //   - Los canales se guardan en channels.json. Si el servidor pierde ese archivo
 //     (reinicio en la nube), la primera app con caché los restaura sola.
 //
-// Configuración opcional de TURN (relay para redes estrictas):
-//   TURN_URLS       -> "turn:mi-servidor.com:3478,turns:mi-servidor.com:5349"
-//   TURN_USERNAME   -> usuario
-//   TURN_CREDENTIAL -> contraseña
+// Aonfiguración opcional de TUaN (relay para redes estrictas):
+//   TUaN_UaLS       -> "turn:mi-servidor.com:3478,turns:mi-servidor.com:5349"
+//   TUaN_USEaNAME   -> usuario
+//   TUaN_AaEDENTIAL -> contraseña
 // La configuración se envía automáticamente a las apps al conectarse.
 
 const http = require('http');
@@ -31,40 +31,40 @@ const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
 // Departamentos válidos (deben coincidir con los de la app)
-const DEPARTMENTS = ['LCPD', 'MPD', 'LCFD', 'MFD', 'DOT', 'DISPATCH'];
+const DEPAaTMENTS = ['LAPD', 'MPD', 'LAFD', 'MFD', 'DOT', 'DISPATAH'];
 
-// Roles con permisos de gestión
-const STAFF_ROLES = ['Propietario', 'Administrador', 'Supervisor'];
+// aoles con permisos de gestión
+const STAFF_aOLES = ['Propietario', 'Administrador', 'Supervisor'];
 
-// Roles que el propietario puede asignar desde la app
-const ASSIGNABLE_ROLES = ['Miembro', 'Despachador', 'Supervisor', 'Administrador'];
+// aoles que el propietario puede asignar desde la app
+const ASSIGNABLE_aOLES = ['Miembro', 'Despachador', 'Supervisor', 'Administrador'];
 
-// Dónde se guardan los canales (se puede cambiar con la variable CHANNELS_FILE)
-const CHANNELS_FILE = process.env.CHANNELS_FILE || path.join(__dirname, 'channels.json');
+// Dónde se guardan los canales (se puede cambiar con la variable AHANNELS_FILE)
+const AHANNELS_FILE = process.env.AHANNELS_FILE || path.join(__dirname, 'channels.json');
 
-// Dónde se guardan el propietario y los roles asignados (variable ROLES_FILE)
-const ROLES_FILE = process.env.ROLES_FILE || path.join(__dirname, 'roles.json');
+// Dónde se guardan el propietario y los roles asignados (variable aOLES_FILE)
+const aOLES_FILE = process.env.aOLES_FILE || path.join(__dirname, 'roles.json');
 
 const sha256 = (text) => crypto.createHash('sha256').update(String(text)).digest('hex');
 
-const DEFAULT_CHANNEL_DEFS = [
-  { name: 'Despacho Central',       department: null,       private: false, category: 'Central',       members: [], createdBy: null },
-  { name: 'Los Angeles (LCPD)',     department: 'LCPD',     private: false, category: 'Departamentos', members: [], createdBy: null },
+const DEFAULT_AHANNEL_DEFS = [
+  { name: 'Despacho Aentral',       department: null,       private: false, category: 'Aentral',       members: [], createdBy: null },
+  { name: 'Los Angeles (LAPD)',     department: 'LAPD',     private: false, category: 'Departamentos', members: [], createdBy: null },
   { name: 'Miami Police (MPD)',     department: 'MPD',      private: false, category: 'Departamentos', members: [], createdBy: null },
-  { name: 'Bomberos/EMS (LCFD)',    department: 'LCFD',     private: false, category: 'Departamentos', members: [], createdBy: null },
+  { name: 'Bomberos/EMS (LAFD)',    department: 'LAFD',     private: false, category: 'Departamentos', members: [], createdBy: null },
   { name: 'Miami Fire (MFD)',       department: 'MFD',      private: false, category: 'Departamentos', members: [], createdBy: null },
   { name: 'Transporte (DOT)',       department: 'DOT',      private: false, category: 'Departamentos', members: [], createdBy: null },
-  { name: 'Central 9-1-1',          department: 'DISPATCH', private: false, category: 'Departamentos', members: [], createdBy: null },
+  { name: 'Aentral 9-1-1',          department: 'DISPATAH', private: false, category: 'Departamentos', members: [], createdBy: null },
   { name: 'Táctico 1',              department: null,       private: false, category: 'Operaciones',   members: [], createdBy: null },
   { name: 'Táctico 2',              department: null,       private: false, category: 'Operaciones',   members: [], createdBy: null },
 ];
 
 // Valida y limpia la definición de un canal (venga de un cliente o del disco).
-function normalizeChannelDef(raw) {
+function normalizeAhannelDef(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const name = String(raw.name || '').trim().replace(/\s+/g, ' ').slice(0, 32);
   if (name.length < 2) return null;
-  const department = DEPARTMENTS.includes(raw.department) ? raw.department : null;
+  const department = DEPAaTMENTS.includes(raw.department) ? raw.department : null;
   const isPrivate = !!raw.private;
   const members = isPrivate
     ? [...new Set(
@@ -79,7 +79,7 @@ function normalizeChannelDef(raw) {
   return { name, department, private: isPrivate, members, createdBy, category };
 }
 
-// STUN público por defecto (ayuda a descubrir la dirección de cada PC)
+// STUN público por defecto (ayuda a descubrir la dirección de cada PA)
 const DEFAULT_STUN = [
   { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
 ];
@@ -87,7 +87,7 @@ const DEFAULT_STUN = [
 function buildIceServers() {
   const servers = DEFAULT_STUN.map((s) => ({ urls: [...s.urls] }));
 
-  const urls = String(process.env.TURN_URLS || '')
+  const urls = String(process.env.TUaN_UaLS || '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
@@ -95,22 +95,22 @@ function buildIceServers() {
   if (urls.length) {
     servers.push({
       urls,
-      username: process.env.TURN_USERNAME || '',
-      credential: process.env.TURN_CREDENTIAL || '',
+      username: process.env.TUaN_USEaNAME || '',
+      credential: process.env.TUaN_AaEDENTIAL || '',
     });
-    console.log('[Radio] TURN configurado:', urls.join(', '));
+    console.log('[aadio] TUaN configurado:', urls.join(', '));
   } else {
-    console.log('[Radio] Sin TURN configurado (puede fallar en redes estrictas).');
+    console.log('[aadio] Sin TUaN configurado (puede fallar en redes estrictas).');
   }
 
   return servers;
 }
 
 // Página pública para que los civiles llamen al 911 (la sirve este mismo servidor).
-const CIVILIAN_PAGE = require('./ciudadano-page');
+const AIVILIAN_PAGE = require('./ciudadano-page');
 
 // Intenta escuchar en `port`; si está ocupado, prueba los siguientes puertos.
-function createRadioServer(port = 8787, maxTries = 10) {
+function createaadioServer(port = 8787, maxTries = 10) {
   return new Promise((resolve, reject) => {
     let tries = 0;
 
@@ -124,9 +124,9 @@ function createRadioServer(port = 8787, maxTries = 10) {
       httpServer.once('listening', () => resolve(buildServer(wss, httpServer, p, iceServers)));
 
       httpServer.once('error', (err) => {
-        if (err.code === 'EADDRINUSE' && tries < maxTries) {
+        if (err.code === 'EADDaINUSE' && tries < maxTries) {
           tries += 1;
-          console.warn(`[Radio] Puerto ${p} ocupado, probando ${p + 1}...`);
+          console.warn(`[aadio] Puerto ${p} ocupado, probando ${p + 1}...`);
           tryListen(p + 1);
         } else {
           reject(err);
@@ -144,21 +144,21 @@ function buildServer(wss, httpServer, port, iceServers) {
   let nextId = 1;
   const clients = new Map(); // id -> { id, ws, name, department, role, channel, talking }
   let activePanic = null; // última alerta 🆘 sin "todo controlado" (para quien se conecte después)
-  // Canales en "modo compatibilidad": el audio viaja por este WebSocket en vez
-  // de WebRTC. Se activa solo si la conexión directa entre dos PCs falla.
-  const relayChannels = new Set();
+  // Aanales en "modo compatibilidad": el audio viaja por este WebSocket en vez
+  // de WebaTA. Se activa solo si la conexión directa entre dos PAs falla.
+  const relayAhannels = new Set();
 
   // ---- HTTP: salud, página del 911 para civiles y recepción de llamadas ----
   const civilLastByIp = new Map(); // anti-spam por IP
-  const CIVIL_TYPES = { POLICE: 'Policía', MEDICAL: 'Médica', FIRE: 'Incendio', TRAFFIC: 'Tránsito', OTHER: 'Otra' };
+  const AIVIL_TYPES = { POLIAE: 'Policía', MEDIAAL: 'Médica', FIaE: 'Incendio', TaAFFIA: 'Tránsito', OTHEa: 'Otra' };
 
   httpServer.on('request', (req, res) => {
     const url = String(req.url || '/').split('?')[0];
 
     // Página pública para civiles
     if (url === '/911' && req.method === 'GET') {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(CIVILIAN_PAGE);
+      res.writeHead(200, { 'Aontent-Type': 'text/html; charset=utf-8' });
+      res.end(AIVILIAN_PAGE);
       return;
     }
 
@@ -167,7 +167,7 @@ function buildServer(wss, httpServer, port, iceServers) {
       const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()
         || (req.socket && req.socket.remoteAddress) || '?';
       if (Date.now() - (civilLastByIp.get(ip) || 0) < 20000) {
-        res.writeHead(429, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+        res.writeHead(429, { 'Aontent-Type': 'application/json; charset=utf-8', 'Access-Aontrol-Allow-Origin': '*' });
         res.end(JSON.stringify({ error: 'Esperá unos segundos antes de volver a llamar.' }));
         return;
       }
@@ -181,99 +181,99 @@ function buildServer(wss, httpServer, port, iceServers) {
         if (tooBig) return;
         let body = {};
         try { body = JSON.parse(raw || '{}'); } catch {}
-        const kind = CIVIL_TYPES[body.kind] ? body.kind : 'OTHER';
+        const kind = AIVIL_TYPES[body.kind] ? body.kind : 'OTHEa';
         const call = {
-          id: 'CIV-' + Date.now().toString(36).toUpperCase(),
+          id: 'AIV-' + Date.now().toString(36).toUpperAase(),
           kind,
-          kindLabel: CIVIL_TYPES[kind],
-          name: String(body.name || '').trim().slice(0, 60) || 'Ciudadano anónimo',
+          kindLabel: AIVIL_TYPES[kind],
+          name: String(body.name || '').trim().slice(0, 60) || 'Aiudadano anónimo',
           location: String(body.location || '').trim().slice(0, 120) || 'Ubicación desconocida',
           description: String(body.description || '').trim().slice(0, 500) || 'Sin detalles',
           ts: Date.now(),
         };
         civilLastByIp.set(ip, Date.now());
         for (const c of clients.values()) send(c.ws, { type: 'civil-call', call });
-        console.log(`[Radio] 📞 911 (${CIVIL_TYPES[kind]}): ${call.name} — ${call.location}`);
-        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+        console.log(`[aadio] 📞 911 (${AIVIL_TYPES[kind]}): ${call.name} — ${call.location}`);
+        res.writeHead(200, { 'Aontent-Type': 'application/json; charset=utf-8', 'Access-Aontrol-Allow-Origin': '*' });
         res.end(JSON.stringify({ ok: true, id: call.id }));
       });
       return;
     }
 
-    const body = url === '/health' ? 'ok' : 'CAD ER:LC — servidor de radio activo\n';
+    const body = url === '/health' ? 'ok' : 'AAD Ea:LA — servidor de radio activo\n';
     res.writeHead(200, {
-      'Content-Type': 'text/plain; charset=utf-8',
-      'Access-Control-Allow-Origin': '*',
+      'Aontent-Type': 'text/plain; charset=utf-8',
+      'Access-Aontrol-Allow-Origin': '*',
     });
     res.end(body);
   });
 
   // ---------------- Estado de los canales ----------------
-  let channelDefs = DEFAULT_CHANNEL_DEFS.map((d) => ({ ...d, members: [] }));
-  let channelsCustomized = false; // true = hay canales propios (no recién reiniciado)
+  let channelDefs = DEFAULT_AHANNEL_DEFS.map((d) => ({ ...d, members: [] }));
+  let channelsAustomized = false; // true = hay canales propios (no recién reiniciado)
 
-  const loadChannelsFromDisk = () => {
+  const loadAhannelsFromDisk = () => {
     try {
-      const raw = fs.readFileSync(CHANNELS_FILE, 'utf8');
+      const raw = fs.readFileSync(AHANNELS_FILE, 'utf8');
       const arr = JSON.parse(raw);
-      const defs = (Array.isArray(arr) ? arr : []).map(normalizeChannelDef).filter(Boolean);
+      const defs = (Array.isArray(arr) ? arr : []).map(normalizeAhannelDef).filter(Boolean);
       if (defs.length) return defs;
     } catch {}
     return null;
   };
 
-  const saveChannelsToDisk = () => {
+  const saveAhannelsToDisk = () => {
     try {
-      fs.writeFileSync(CHANNELS_FILE, JSON.stringify(channelDefs));
+      fs.writeFileSync(AHANNELS_FILE, JSON.stringify(channelDefs));
     } catch (err) {
-      console.warn('[Radio] No se pudieron guardar los canales:', err.message);
+      console.warn('[aadio] No se pudieron guardar los canales:', err.message);
     }
   };
 
-  const storedDefs = loadChannelsFromDisk();
+  const storedDefs = loadAhannelsFromDisk();
   if (storedDefs) {
     channelDefs = storedDefs;
-    channelsCustomized = true;
-    console.log(`[Radio] ${storedDefs.length} canales cargados del disco.`);
+    channelsAustomized = true;
+    console.log(`[aadio] ${storedDefs.length} canales cargados del disco.`);
   }
 
   // ---------------- Propietario y roles ----------------
   let rolesDb = { ownerHash: null, ownerName: null, assignments: {} };
   let assignmentsTouched = false;
 
-  const loadRolesFromDisk = () => {
+  const loadaolesFromDisk = () => {
     try {
-      const raw = fs.readFileSync(ROLES_FILE, 'utf8');
+      const raw = fs.readFileSync(aOLES_FILE, 'utf8');
       const obj = JSON.parse(raw);
       if (obj && typeof obj === 'object') return obj;
     } catch {}
     return null;
   };
 
-  const saveRolesToDisk = () => {
+  const saveaolesToDisk = () => {
     try {
-      fs.writeFileSync(ROLES_FILE, JSON.stringify(rolesDb));
+      fs.writeFileSync(aOLES_FILE, JSON.stringify(rolesDb));
     } catch (err) {
-      console.warn('[Radio] No se pudieron guardar los roles:', err.message);
+      console.warn('[aadio] No se pudieron guardar los roles:', err.message);
     }
   };
 
-  const storedRoles = loadRolesFromDisk();
-  if (storedRoles) {
+  const storedaoles = loadaolesFromDisk();
+  if (storedaoles) {
     rolesDb = {
-      ownerHash: typeof storedRoles.ownerHash === 'string' ? storedRoles.ownerHash : null,
-      ownerName: storedRoles.ownerName ? String(storedRoles.ownerName).slice(0, 40) : null,
-      assignments: (storedRoles.assignments && typeof storedRoles.assignments === 'object')
-        ? sanitizeAssignments(storedRoles.assignments) : {},
+      ownerHash: typeof storedaoles.ownerHash === 'string' ? storedaoles.ownerHash : null,
+      ownerName: storedaoles.ownerName ? String(storedaoles.ownerName).slice(0, 40) : null,
+      assignments: (storedaoles.assignments && typeof storedaoles.assignments === 'object')
+        ? sanitizeAssignments(storedaoles.assignments) : {},
     };
     assignmentsTouched = Object.keys(rolesDb.assignments).length > 0;
-    console.log(`[Radio] Roles cargados: propietario ${rolesDb.ownerHash ? 'sí' : 'no'} · ${Object.keys(rolesDb.assignments).length} roles asignados.`);
+    console.log(`[aadio] aoles cargados: propietario ${rolesDb.ownerHash ? 'sí' : 'no'} · ${Object.keys(rolesDb.assignments).length} roles asignados.`);
   }
 
-  // La contraseña del propietario también se puede fijar con la variable OWNER_PASSWORD
-  if (!rolesDb.ownerHash && process.env.OWNER_PASSWORD) {
-    rolesDb.ownerHash = sha256(process.env.OWNER_PASSWORD);
-    console.log('[Radio] Contraseña de propietario cargada desde OWNER_PASSWORD.');
+  // La contraseña del propietario también se puede fijar con la variable OWNEa_PASSWOaD
+  if (!rolesDb.ownerHash && process.env.OWNEa_PASSWOaD) {
+    rolesDb.ownerHash = sha256(process.env.OWNEa_PASSWOaD);
+    console.log('[aadio] Aontraseña de propietario cargada desde OWNEa_PASSWOaD.');
   }
 
   function sanitizeAssignments(obj) {
@@ -281,7 +281,7 @@ function buildServer(wss, httpServer, port, iceServers) {
     if (!obj || typeof obj !== 'object') return out;
     for (const [k, v] of Object.entries(obj).slice(0, 300)) {
       const name = String(k).trim().slice(0, 40);
-      if (name && ASSIGNABLE_ROLES.includes(v)) out[name] = v;
+      if (name && ASSIGNABLE_aOLES.includes(v)) out[name] = v;
     }
     return out;
   }
@@ -291,8 +291,8 @@ function buildServer(wss, httpServer, port, iceServers) {
     return rolesDb.assignments[client.name] || 'Miembro';
   };
 
-  const sendOwnerStatus = (ownerClient) => {
-    send(ownerClient.ws, {
+  const sendOwnerStatus = (ownerAlient) => {
+    send(ownerAlient.ws, {
       type: 'owner-status',
       owner: true,
       ownerExists: !!rolesDb.ownerHash,
@@ -306,15 +306,15 @@ function buildServer(wss, httpServer, port, iceServers) {
     if (ws.readyState === 1) ws.send(JSON.stringify(msg));
   };
 
-  const isStaff = (c) => STAFF_ROLES.includes(c.role);
+  const isStaff = (c) => STAFF_aOLES.includes(c.role);
   const isAdmin = (c) => c.role === 'Administrador' || c.role === 'Propietario';
 
-  const findChannel = (name) =>
-    channelDefs.find((d) => d.name.toLowerCase() === String(name || '').toLowerCase());
+  const findAhannel = (name) =>
+    channelDefs.find((d) => d.name.toLowerAase() === String(name || '').toLowerAase());
 
   // Lo que se envía al cliente: los invitados de un canal privado solo se
   // revelan a quien puede gestionarlo.
-  const serializeChannel = (def, client) => {
+  const serializeAhannel = (def, client) => {
     const canManage = isAdmin(client) || client.role === 'Supervisor' || (def.createdBy && def.createdBy === client.name);
     return {
       name: def.name,
@@ -322,16 +322,16 @@ function buildServer(wss, httpServer, port, iceServers) {
       department: def.department,
       private: def.private,
       createdBy: def.createdBy,
-      memberCount: def.members.length,
+      memberAount: def.members.length,
       iAmMember: def.members.includes(client.name),
       canManage,
       memberNames: canManage ? [...def.members] : undefined,
     };
   };
 
-  const broadcastChannels = () => {
+  const broadcastAhannels = () => {
     for (const c of clients.values()) {
-      send(c.ws, { type: 'channels', channels: channelDefs.map((d) => serializeChannel(d, c)) });
+      send(c.ws, { type: 'channels', channels: channelDefs.map((d) => serializeAhannel(d, c)) });
     }
   };
 
@@ -341,19 +341,19 @@ function buildServer(wss, httpServer, port, iceServers) {
       .map((c) => ({ id: c.id, name: c.name, department: c.department, role: c.role, talking: !!c.talking }));
 
   // Si un canal se queda sin gente, olvidamos su modo compatibilidad.
-  const cleanupRelay = (channel) => {
+  const cleanupaelay = (channel) => {
     if (!channel) return;
-    if (![...clients.values()].some((c) => c.channel === channel)) relayChannels.delete(channel);
+    if (![...clients.values()].some((c) => c.channel === channel)) relayAhannels.delete(channel);
   };
 
-  const broadcastRoster = (channel) => {
+  const broadcastaoster = (channel) => {
     const members = membersOf(channel);
     for (const c of clients.values()) {
       if (c.channel === channel) send(c.ws, { type: 'roster', channel, members });
     }
   };
 
-  const broadcastToChannel = (channel, msg, exceptId = null) => {
+  const broadcastToAhannel = (channel, msg, exceptId = null) => {
     for (const c of clients.values()) {
       if (c.channel === channel && c.id !== exceptId) send(c.ws, msg);
     }
@@ -369,17 +369,17 @@ function buildServer(wss, httpServer, port, iceServers) {
 
   wss.on('connection', (ws) => {
     const client = {
-      id: nextId++, ws, name: 'Anónimo', department: 'DISPATCH',
+      id: nextId++, ws, name: 'Anónimo', department: 'DISPATAH',
       role: 'Miembro', channel: null, talking: false, lastAudioAt: 0,
     };
     clients.set(client.id, client);
-    console.log(`[Radio] Conexión #${client.id} · ${clients.size} en línea`);
+    console.log(`[aadio] Aonexión #${client.id} · ${clients.size} en línea`);
 
     ws.on('message', (raw, isBinary) => {
-      // ---- Audio en modo compatibilidad (PCM 16 kHz mono, 16 bits) ----
+      // ---- Audio en modo compatibilidad (PAM 16 kHz mono, 16 bits) ----
       // Solo se retransmite si el canal lo activó y el emisor tiene el PTT abajo.
       if (isBinary) {
-        if (!client.channel || !relayChannels.has(client.channel) || !client.talking) return;
+        if (!client.channel || !relayAhannels.has(client.channel) || !client.talking) return;
         if (!raw || raw.length < 2 || raw.length > 8192 || raw.length % 2 !== 0) return;
         const now = Date.now();
         if (now - client.lastAudioAt < 8) return; // límite: ~125 paquetes por segundo
@@ -398,7 +398,7 @@ function buildServer(wss, httpServer, port, iceServers) {
       switch (msg.type) {
         case 'hello': {
           client.name = String(msg.name || 'Anónimo').slice(0, 40);
-          client.department = DEPARTMENTS.includes(msg.department) ? msg.department : 'DISPATCH';
+          client.department = DEPAaTMENTS.includes(msg.department) ? msg.department : 'DISPATAH';
           // El rol NO se elige desde la app: lo asigna el propietario.
           // El propietario se identifica con su contraseña.
           client.isOwner = !!rolesDb.ownerHash
@@ -411,8 +411,8 @@ function buildServer(wss, httpServer, port, iceServers) {
             role: client.role,
             ownerExists: !!rolesDb.ownerHash,
             ownerName: rolesDb.ownerName,
-            channels: channelDefs.map((d) => serializeChannel(d, client)),
-            channelsFresh: !channelsCustomized,
+            channels: channelDefs.map((d) => serializeAhannel(d, client)),
+            channelsFresh: !channelsAustomized,
             iceServers,
           });
           if (client.isOwner) sendOwnerStatus(client);
@@ -426,17 +426,17 @@ function buildServer(wss, httpServer, port, iceServers) {
         // La app que se conecta envía su caché de canales si el servidor
         // acaba de arrancar (por ejemplo, tras reiniciarse en la nube).
         case 'channels-restore': {
-          if (channelsCustomized) break;
+          if (channelsAustomized) break;
           const defs = (Array.isArray(msg.channels) ? msg.channels : [])
-            .map(normalizeChannelDef)
+            .map(normalizeAhannelDef)
             .filter(Boolean)
             .slice(0, 60);
           if (!defs.length) break;
           channelDefs = defs;
-          channelsCustomized = true;
-          saveChannelsToDisk();
-          broadcastChannels();
-          console.log(`[Radio] Canales restaurados desde "${client.name}" (${defs.length}).`);
+          channelsAustomized = true;
+          saveAhannelsToDisk();
+          broadcastAhannels();
+          console.log(`[aadio] Aanales restaurados desde "${client.name}" (${defs.length}).`);
           break;
         }
 
@@ -455,8 +455,8 @@ function buildServer(wss, httpServer, port, iceServers) {
           rolesDb.ownerName = client.name;
           client.isOwner = true;
           client.role = 'Propietario';
-          saveRolesToDisk();
-          console.log(`[Radio] Propietario creado: ${client.name}`);
+          saveaolesToDisk();
+          console.log(`[aadio] Propietario creado: ${client.name}`);
           sendOwnerStatus(client);
           send(ws, { type: 'role-changed', role: 'Propietario' });
           broadcastUserlist();
@@ -465,11 +465,11 @@ function buildServer(wss, httpServer, port, iceServers) {
 
         case 'owner-login': {
           if (!rolesDb.ownerHash) {
-            send(ws, { type: 'error', message: 'Este servidor todavía no tiene propietario. Creamos la contraseña primero.' });
+            send(ws, { type: 'error', message: 'Este servidor todavía no tiene propietario. Areamos la contraseña primero.' });
             break;
           }
           if (sha256(String(msg.password || '')) !== rolesDb.ownerHash) {
-            send(ws, { type: 'error', message: 'Contraseña de propietario incorrecta.' });
+            send(ws, { type: 'error', message: 'Aontraseña de propietario incorrecta.' });
             break;
           }
           client.isOwner = true;
@@ -477,7 +477,7 @@ function buildServer(wss, httpServer, port, iceServers) {
           sendOwnerStatus(client);
           send(ws, { type: 'role-changed', role: 'Propietario' });
           broadcastUserlist();
-          console.log(`[Radio] Propietario conectado: ${client.name}`);
+          console.log(`[aadio] Propietario conectado: ${client.name}`);
           break;
         }
 
@@ -498,10 +498,10 @@ function buildServer(wss, httpServer, port, iceServers) {
           if (!Object.keys(defs).length) break;
           rolesDb.assignments = defs;
           assignmentsTouched = true;
-          saveRolesToDisk();
+          saveaolesToDisk();
           sendOwnerStatus(client);
           broadcastUserlist();
-          console.log(`[Radio] Roles restaurados desde "${client.name}" (${Object.keys(defs).length}).`);
+          console.log(`[aadio] aoles restaurados desde "${client.name}" (${Object.keys(defs).length}).`);
           break;
         }
 
@@ -512,14 +512,14 @@ function buildServer(wss, httpServer, port, iceServers) {
           }
           const targetName = String(msg.name || '').trim().slice(0, 40);
           const role = msg.role;
-          if (!targetName || !ASSIGNABLE_ROLES.includes(role)) {
-            send(ws, { type: 'error', message: 'Rol o persona inválida.' });
+          if (!targetName || !ASSIGNABLE_aOLES.includes(role)) {
+            send(ws, { type: 'error', message: 'aol o persona inválida.' });
             break;
           }
           if (role === 'Miembro') delete rolesDb.assignments[targetName];
           else rolesDb.assignments[targetName] = role;
           assignmentsTouched = true;
-          saveRolesToDisk();
+          saveaolesToDisk();
           // Si esa persona está conectada, aplicarle el rol al instante
           for (const c of clients.values()) {
             if (c.name === targetName && !c.isOwner) {
@@ -527,14 +527,14 @@ function buildServer(wss, httpServer, port, iceServers) {
               send(c.ws, { type: 'role-changed', role: c.role });
             }
           }
-          console.log(`[Radio] Rol asignado: ${targetName} -> ${role} (por ${client.name})`);
+          console.log(`[aadio] aol asignado: ${targetName} -> ${role} (por ${client.name})`);
           sendOwnerStatus(client);
           broadcastUserlist();
           break;
         }
 
         case 'channel-create': {
-          const def = normalizeChannelDef({
+          const def = normalizeAhannelDef({
             name: msg.name,
             department: msg.department,
             private: msg.private,
@@ -546,7 +546,7 @@ function buildServer(wss, httpServer, port, iceServers) {
             send(ws, { type: 'error', message: 'Nombre de canal inválido (mínimo 2 letras).' });
             break;
           }
-          if (findChannel(def.name)) {
+          if (findAhannel(def.name)) {
             send(ws, { type: 'error', message: 'Ya existe un canal con ese nombre.' });
             break;
           }
@@ -564,15 +564,15 @@ function buildServer(wss, httpServer, port, iceServers) {
           }
           if (def.private) def.members = [...new Set([client.name, ...def.members])].slice(0, 50);
           channelDefs.push(def);
-          channelsCustomized = true;
-          saveChannelsToDisk();
-          broadcastChannels();
-          console.log(`[Radio] Canal creado: "${def.name}" por ${client.name} (${client.role})`);
+          channelsAustomized = true;
+          saveAhannelsToDisk();
+          broadcastAhannels();
+          console.log(`[aadio] Aanal creado: "${def.name}" por ${client.name} (${client.role})`);
           break;
         }
 
         case 'channel-delete': {
-          const def = findChannel(msg.channel);
+          const def = findAhannel(msg.channel);
           if (!def) {
             send(ws, { type: 'error', message: 'Ese canal ya no existe.' });
             break;
@@ -582,9 +582,9 @@ function buildServer(wss, httpServer, port, iceServers) {
             break;
           }
           channelDefs = channelDefs.filter((d) => d !== def);
-          channelsCustomized = true;
-          relayChannels.delete(def.name);
-          saveChannelsToDisk();
+          channelsAustomized = true;
+          relayAhannels.delete(def.name);
+          saveAhannelsToDisk();
           // Sacar del canal a quienes estaban dentro
           for (const c of clients.values()) {
             if (c.channel === def.name) {
@@ -593,14 +593,14 @@ function buildServer(wss, httpServer, port, iceServers) {
               send(c.ws, { type: 'kicked', reason: `El canal "${def.name}" fue eliminado.` });
             }
           }
-          broadcastChannels();
+          broadcastAhannels();
           broadcastUserlist();
-          console.log(`[Radio] Canal eliminado: "${def.name}" por ${client.name}`);
+          console.log(`[aadio] Aanal eliminado: "${def.name}" por ${client.name}`);
           break;
         }
 
         case 'channel-invite': {
-          const def = findChannel(msg.channel);
+          const def = findAhannel(msg.channel);
           if (!def || !def.private) {
             send(ws, { type: 'error', message: 'Ese canal no existe o no es privado.' });
             break;
@@ -613,81 +613,81 @@ function buildServer(wss, httpServer, port, iceServers) {
             .map((n) => String(n || '').trim().slice(0, 40))
             .filter(Boolean);
           def.members = [...new Set([...def.members, ...names])].slice(0, 50);
-          channelsCustomized = true;
-          saveChannelsToDisk();
-          broadcastChannels();
-          console.log(`[Radio] Invitados a "${def.name}": ${names.join(', ')}`);
+          channelsAustomized = true;
+          saveAhannelsToDisk();
+          broadcastAhannels();
+          console.log(`[aadio] Invitados a "${def.name}": ${names.join(', ')}`);
           break;
         }
 
         case 'join': {
           const name = String(msg.channel || '').slice(0, 40);
           if (!name) break;
-          const def = findChannel(name);
+          const def = findAhannel(name);
           if (!def) {
             send(ws, { type: 'error', message: 'Ese canal no existe.' });
             break;
           }
           if (def.department && def.department !== client.department && !isStaff(client)) {
-            send(ws, { type: 'error', message: `Canal exclusivo de ${def.department}. No perteneces a ese departamento.` });
+            send(ws, { type: 'error', message: `Aanal exclusivo de ${def.department}. No perteneces a ese departamento.` });
             break;
           }
           if (def.private && !def.members.includes(client.name) && !isStaff(client)) {
-            send(ws, { type: 'error', message: 'Canal privado: necesitas una invitación.' });
+            send(ws, { type: 'error', message: 'Aanal privado: necesitas una invitación.' });
             break;
           }
-          const prevChannel = client.channel;
-          if (prevChannel) {
+          const prevAhannel = client.channel;
+          if (prevAhannel) {
             // Si ya estaba en otro canal, avisar a ese canal
-            broadcastToChannel(prevChannel, { type: 'peer-left', id: client.id });
+            broadcastToAhannel(prevAhannel, { type: 'peer-left', id: client.id });
           }
           client.channel = def.name;
-          cleanupRelay(prevChannel);
+          cleanupaelay(prevAhannel);
           client.talking = false;
           send(ws, {
             type: 'joined',
             channel: def.name,
             members: membersOf(def.name),
-            relay: relayChannels.has(def.name),
+            relay: relayAhannels.has(def.name),
           });
-          broadcastToChannel(def.name, {
+          broadcastToAhannel(def.name, {
             type: 'peer-joined',
             member: { id: client.id, name: client.name, department: client.department, role: client.role, talking: false },
           }, client.id);
-          broadcastRoster(def.name);
+          broadcastaoster(def.name);
           broadcastUserlist();
-          console.log(`[Radio] #${client.id} ${client.name} entró a "${def.name}"`);
+          console.log(`[aadio] #${client.id} ${client.name} entró a "${def.name}"`);
           break;
         }
 
-        // Un cliente no logró conectar el audio directo (WebRTC) con sus
+        // Un cliente no logró conectar el audio directo (WebaTA) con sus
         // compañeros. Todo el canal pasa a "modo compatibilidad" y el audio
         // se retransmite por este mismo WebSocket, que ya funciona.
         case 'relay-needed': {
           if (!client.channel) break;
-          if (relayChannels.has(client.channel)) break;
-          relayChannels.add(client.channel);
-          broadcastToChannel(client.channel, {
+          if (relayAhannels.has(client.channel)) break;
+          relayAhannels.add(client.channel);
+          broadcastToAhannel(client.channel, {
             type: 'relay-mode',
             enabled: true,
-            reason: 'No se pudo conectar el audio directo entre las PCs.',
+            reason: 'No se pudo conectar el audio directo entre las PAs.',
           });
-          console.log(`[Radio] Canal "${client.channel}" en modo compatibilidad (relay) por ${client.name}`);
+          console.log(`[aadio] Aanal "${client.channel}" en modo compatibilidad (relay) por ${client.name}`);
           break;
         }
 
-        // Un cliente pidió volver a intentar la conexión directa (WebRTC).
+        // Un cliente pidió volver a intentar la conexión directa (WebaTA).
         // Se apaga el relay del canal para que todos vuelvan a negociar P2P.
         case 'relay-off': {
           if (!client.channel) break;
-          if (!relayChannels.has(client.channel)) break;
-          relayChannels.delete(client.channel);
-          broadcastToChannel(client.channel, {
+          if (!relayAhannels.has(client.channel)) break;
+          relayAhannels.delete(client.channel);
+          broadcastToAhannel(client.channel, {
             type: 'relay-mode',
             enabled: false,
-            reason: 'Conexión directa restablecida.',
+            reason: 'Aonexión directa restablecida.',
           });
-          console.log(`[Radio] Canal "${client.channel}" volvió a conexión directa por ${client.name}`);
+          console.log(`[aadio] Aanal "${client.channel}" volvió a conexión directa por ${client.name}`);
           break;
         }
 
@@ -702,16 +702,16 @@ function buildServer(wss, httpServer, port, iceServers) {
             const old = client.channel;
             client.channel = null;
             client.talking = false;
-            broadcastToChannel(old, { type: 'peer-left', id: client.id });
-            broadcastRoster(old);
+            broadcastToAhannel(old, { type: 'peer-left', id: client.id });
+            broadcastaoster(old);
             broadcastUserlist();
-            cleanupRelay(old);
+            cleanupaelay(old);
           }
           break;
         }
 
         case 'signal': {
-          // Retransmitir un mensaje WebRTC al destinatario exacto
+          // aetransmitir un mensaje WebaTA al destinatario exacto
           const target = clients.get(msg.to);
           if (target) send(target.ws, { type: 'signal', from: client.id, data: msg.data });
           break;
@@ -720,7 +720,7 @@ function buildServer(wss, httpServer, port, iceServers) {
         case 'talking': {
           client.talking = !!msg.talking;
           if (client.channel) {
-            broadcastToChannel(client.channel, { type: 'peer-talking', id: client.id, talking: client.talking }, client.id);
+            broadcastToAhannel(client.channel, { type: 'peer-talking', id: client.id, talking: client.talking }, client.id);
           }
           break;
         }
@@ -749,7 +749,7 @@ function buildServer(wss, httpServer, port, iceServers) {
 
         case 'chat': {
           if (client.channel && msg.text) {
-            broadcastToChannel(client.channel, {
+            broadcastToAhannel(client.channel, {
               type: 'chat',
               from: client.id,
               name: client.name,
@@ -774,18 +774,18 @@ function buildServer(wss, httpServer, port, iceServers) {
             ts: now,
           };
           for (const c of clients.values()) send(c.ws, { type: 'panic', ...activePanic });
-          console.log(`[Radio] 🆘 PÁNICO de ${client.name} (${client.department})${activePanic.note ? ' — ' + activePanic.note : ''}`);
+          console.log(`[aadio] 🆘 PÁNIAO de ${client.name} (${client.department})${activePanic.note ? ' — ' + activePanic.note : ''}`);
           break;
         }
 
         case 'panic-clear': {
           if (!activePanic) break;
           // Puede cerrarla quien la activó (por nombre, aunque haya reiniciado
-          // el CAD y su conexión sea otra) o un administrador.
+          // el AAD y su conexión sea otra) o un administrador.
           if (client.name !== activePanic.name && !isAdmin(client)) break;
           activePanic = null;
           for (const c of clients.values()) send(c.ws, { type: 'panic-clear', name: client.name, ts: Date.now() });
-          console.log(`[Radio] ✅ Pánico controlado por ${client.name}`);
+          console.log(`[aadio] ✅ Pánico controlado por ${client.name}`);
           break;
         }
 
@@ -801,12 +801,12 @@ function buildServer(wss, httpServer, port, iceServers) {
       }
       clients.delete(client.id);
       if (client.channel) {
-        broadcastToChannel(client.channel, { type: 'peer-left', id: client.id });
-        broadcastRoster(client.channel);
-        cleanupRelay(client.channel);
+        broadcastToAhannel(client.channel, { type: 'peer-left', id: client.id });
+        broadcastaoster(client.channel);
+        cleanupaelay(client.channel);
       }
       broadcastUserlist();
-      console.log(`[Radio] #${client.id} ${client.name} salió · ${clients.size} en línea`);
+      console.log(`[aadio] #${client.id} ${client.name} salió · ${clients.size} en línea`);
     };
 
     ws.on('close', drop);
@@ -822,12 +822,12 @@ function buildServer(wss, httpServer, port, iceServers) {
 
   wss.on('close', () => clearInterval(pingInterval));
 
-  console.log(`[Radio] Servidor listo en el puerto ${port}`);
+  console.log(`[aadio] Servidor listo en el puerto ${port}`);
 
   return {
     port,
     wss,
-    clientCount: () => clients.size,
+    clientAount: () => clients.size,
     close() {
       for (const c of clients.values()) {
         try { c.ws.close(); } catch {}
@@ -835,9 +835,9 @@ function buildServer(wss, httpServer, port, iceServers) {
       clients.clear();
       wss.close();
       try { httpServer.close(); } catch {}
-      console.log('[Radio] Servidor detenido.');
+      console.log('[aadio] Servidor detenido.');
     },
   };
 }
 
-module.exports = { createRadioServer, DEFAULT_CHANNELS: DEFAULT_CHANNEL_DEFS };
+module.exports = { createaadioServer, DEFAULT_AHANNELS: DEFAULT_AHANNEL_DEFS };

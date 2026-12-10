@@ -2,13 +2,13 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <title>Radio | AYUNTAMIENTO | Los Angeles</title>
+  <title>Radio / General / Departamento / RLA RP</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
 
 <header class="topbar">
-  <div class="brand"><img class="brand-logo" src="assets/app-icon.png" alt="Escudo de la Ciudad de Los Angeles"> Radio <span class="brand-sub">| AYUNTAMIENTO |</span> Los Angeles</div>
+  <div class="brand"><img class="brand-logo" src="assets/app-icon.png" alt="RLA RP"> Radio <span class="brand-sub">/ General / Departamento /</span> RLA RP</div>
   <div class="topbar-right">
     <span id="user-chip" class="pill user-chip">👤 Invitado</span>
     <button id="logout-btn" class="btn btn-small hidden" type="button" title="Cerrar sesión">🔒 Salir</button>
@@ -263,180 +263,6 @@
         </form>
       </div>
       <div id="units-sections" class="sections"></div>
-    </section>
-
-    <!-- Roster -->
-    <section id="tab-roster" class="tab-content">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Agregar al roster</h2>
-          <button class="btn btn-primary btn-small" type="submit" form="roster-form">➕ Agregar</button>
-        </div>
-        <form id="roster-form" class="form-grid">
-          <div class="field"><label>Nombre</label><input id="roster-name" required placeholder="Ej: Juan Pérez" /></div>
-          <div class="field"><label>Rango</label>
-            <select id="roster-rank">
-              <option>Chief</option><option>Deputy Chief</option><option>Captain</option>
-              <option>Lieutenant</option><option>Sergeant</option><option>Officer / Deputy</option>
-              <option>Firefighter</option><option>Paramedic</option><option>Cadete</option>
-            </select>
-          </div>
-          <div class="field"><label>Departamento</label><select id="roster-dept"></select></div>
-        </form>
-      </div>
-      <div id="roster-sections" class="sections"></div>
-    </section>
-
-    <!-- BOLOs -->
-    <section id="tab-bolos" class="tab-content">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Nuevo BOLO</h2>
-          <button class="btn btn-primary btn-small" type="submit" form="bolo-form">➕ Publicar BOLO</button>
-        </div>
-        <form id="bolo-form" class="form-grid">
-          <div class="field"><label>Tipo</label>
-            <select id="bolo-type"><option>Persona</option><option>Vehículo</option></select>
-          </div>
-          <div class="field"><label>Placa / Identificación</label><input id="bolo-plate" placeholder="Ej: ABC 123" /></div>
-          <div class="field wide"><label>Descripción</label><input id="bolo-desc" required placeholder="Hombre, sudadera negra, 1.80 m" /></div>
-          <div class="field wide"><label>Motivo</label><input id="bolo-reason" placeholder="Robo con arma en tienda" /></div>
-        </form>
-      </div>
-      <div id="bolos-list" class="sections"></div>
-    </section>
-
-    <!-- Vehículos -->
-    <section id="tab-vehiculos" class="tab-content">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>🚗 Vehículos</h2>
-          <div class="filters">
-            <button class="btn btn-small active" data-veh-filter="todos" type="button">Todos</button>
-            <button class="btn btn-small" data-veh-filter="robados" type="button">⚠️ Robados</button>
-          </div>
-        </div>
-        <div id="vehiculos-list"></div>
-      </div>
-    </section>
-
-    <!-- Multas -->
-    <section id="tab-multas" class="tab-content">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>🧾 Multas</h2>
-          <div class="filters">
-            <button class="btn btn-small active" data-fine-filter="todas" type="button">Todas</button>
-            <button class="btn btn-small" data-fine-filter="pendientes" type="button">Pendientes</button>
-            <button class="btn btn-small" data-fine-filter="pagadas" type="button">Pagadas</button>
-          </div>
-        </div>
-        <div id="multas-totales" class="stats-row mini"></div>
-        <div id="multas-list"></div>
-      </div>
-    </section>
-
-    <!-- Órdenes -->
-    <section id="tab-ordenes" class="tab-content">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>⚖️ Órdenes</h2>
-          <div class="filters">
-            <button class="btn btn-small active" data-warrant-filter="todas" type="button">Todas</button>
-            <button class="btn btn-small" data-warrant-filter="activas" type="button">Activas</button>
-            <button class="btn btn-small" data-warrant-filter="cumplidas" type="button">Cumplidas</button>
-          </div>
-        </div>
-        <div id="ordenes-list"></div>
-      </div>
-    </section>
-
-    <!-- Registros -->
-    <section id="tab-registros" class="tab-content">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>🔎 Buscar</h2>
-        </div>
-        <input id="rec-search" placeholder="Nombre, DNI, dirección o placa" autocomplete="off" />
-        <div id="rec-results" class="rec-results"></div>
-      </div>
-
-      <div id="rec-detail" class="panel hidden"></div>
-
-      <div class="panel">
-        <div class="panel-head"><h2>➕ Nuevo registro</h2></div>
-        <div class="rec-tabs">
-          <button class="btn btn-small rec-new-tab active" data-rec="person" type="button">👤 Persona</button>
-          <button class="btn btn-small rec-new-tab" data-rec="vehicle" type="button">🚗 Vehículo</button>
-          <button class="btn btn-small rec-new-tab" data-rec="fine" type="button">🧾 Multa</button>
-          <button class="btn btn-small rec-new-tab" data-rec="warrant" type="button">⚖️ Orden</button>
-          <button class="btn btn-small rec-new-tab" data-rec="report" type="button">📝 Reporte</button>
-        </div>
-        <form id="rec-form" class="form-grid"></form>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head"><h2>Resumen</h2></div>
-        <div id="rec-lists" class="rec-grid"></div>
-      </div>
-    </section>
-
-    <!-- Servidor ER:LC en vivo -->
-    <section id="tab-erlc" class="tab-content">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>🟢 Servidor ER:LC en vivo</h2>
-          <span class="muted small">Settings → API key en el juego</span>
-        </div>
-        <div class="field-row">
-          <div class="field" style="flex:1">
-            <label>Server-key (solo en tu PC)</label>
-            <input id="erlc-key" type="password" placeholder="Pegá acá tu server-key…" autocomplete="off" />
-          </div>
-          <button id="erlc-connect" class="btn btn-primary" type="button">🔌 Conectar</button>
-          <button id="erlc-disconnect" class="btn hidden" type="button">Desconectar</button>
-        </div>
-        <div id="erlc-status" class="muted small">Sin conectar.</div>
-      </div>
-
-      <div id="erlc-live" class="panel hidden">
-        <div class="panel-head">
-          <h2 id="erlc-server-name">🟢 Servidor</h2>
-          <span id="erlc-players-count" class="pill"></span>
-        </div>
-        <div>
-          <table class="table">
-            <thead><tr><th>Jugador</th><th>Equipo</th><th>Indicativo</th><th>Permiso</th></tr></thead>
-            <tbody id="erlc-tbody"></tbody>
-          </table>
-        </div>
-        <div class="muted small" id="erlc-updated"></div>
-      </div>
-
-      <div id="erlc-cmd-panel" class="panel hidden">
-        <div class="panel-head">
-          <h2>📨 Mandar mensaje al juego</h2>
-          <span class="muted small">Máximo 1 comando cada ~5 segundos</span>
-        </div>
-        <div class="field-row">
-          <div class="field" style="flex:1">
-            <input id="erlc-cmd" placeholder="Ej: :h ¡Atención a todas las unidades!" />
-          </div>
-          <button id="erlc-send" class="btn btn-primary" type="button">▶ Enviar</button>
-        </div>
-        <div class="muted small">Comandos con ":" · <b>:h</b> aviso global · <b>:pm Nombre mensaje</b></div>
-      </div>
-    </section>
-
-    <!-- Historial -->
-    <section id="tab-historial" class="tab-content">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Bitácora</h2>
-          <button id="log-clear" class="btn btn-small btn-danger">Borrar historial</button>
-        </div>
-        <div id="log-list" class="log-list"></div>
-      </div>
     </section>
 
     <!-- Audio -->

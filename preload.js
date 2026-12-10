@@ -36,7 +36,9 @@ contextBridge.exposeInMainWorld('cadNative', {
   overlayPanic: (data) => ipcRenderer.send('overlay-panic', data),
   overlayPanicClear: () => ipcRenderer.send('overlay-panic-clear'),
   overlayChannel: (data) => ipcRenderer.send('overlay-channel', data),
+  overlayVolume: (data) => ipcRenderer.send('overlay-volume', data),
   onOverlayPanic: (cb) => ipcRenderer.on('overlay-panic', (_e, data) => cb(data)),
   onOverlayPanicClear: (cb) => ipcRenderer.on('overlay-panic-clear', () => cb()),
   onOverlayChannel: (cb) => ipcRenderer.on('overlay-channel', (_e, data) => cb(data)),
+  onOverlayVolume: (cb) => ipcRenderer.on('overlay-volume', (_e, data) => cb(data)),
 });

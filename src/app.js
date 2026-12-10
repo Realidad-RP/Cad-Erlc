@@ -1,40 +1,40 @@
 // ============================================================
-//  CAD | AYUNTAMIENTO | Los Angeles — lógica de la interfaz
+//  CAD | AYUNTAMIENTO | Los Angeles â€” lÃ³gica de la interfaz
 // ============================================================
-// Aquí vive el despacho (llamadas, unidades, roster, BOLOs, historial),
-// la conexión con el radio de voz y los ajustes de push-to-talk.
+// AquÃ­ vive el despacho (llamadas, unidades, roster, BOLOs, historial),
+// la conexiÃ³n con el radio de voz y los ajustes de push-to-talk.
 
 // ============================================================
-// 1. Catálogos
+// 1. CatÃ¡logos
 // ============================================================
 
 const DEPARTMENTS = {
-  LCPD:     { short: 'LCPD',    name: 'LCPD · Policía de Los Angeles', color: '#3b82f6' },
-  MPD:      { short: 'MPD',     name: 'MPD · Miami Police',             color: '#38bdf8' },
-  LCFD:     { short: 'LCFD',    name: 'LCFD · Bomberos/EMS Los Angeles', color: '#ef4444' },
-  MFD:      { short: 'MFD',     name: 'MFD · Miami Fire Rescue',        color: '#fb7185' },
-  DOT:      { short: 'DOT',     name: 'DOT · Transporte',               color: '#a855f7' },
+  LCPD:     { short: 'LCPD',    name: 'LCPD Â· PolicÃ­a de Los Angeles', color: '#3b82f6' },
+  MPD:      { short: 'MPD',     name: 'MPD Â· Miami Police',             color: '#38bdf8' },
+  LCFD:     { short: 'LCFD',    name: 'LCFD Â· Bomberos/EMS Los Angeles', color: '#ef4444' },
+  MFD:      { short: 'MFD',     name: 'MFD Â· Miami Fire Rescue',        color: '#fb7185' },
+  DOT:      { short: 'DOT',     name: 'DOT Â· Transporte',               color: '#a855f7' },
   DISPATCH: { short: 'Central', name: 'Central de Despacho',            color: '#10b981' },
 };
 
 const UNIT_STATUSES = {
-  '10-8':  { label: '10-8 · Disponible',        color: '#22c55e' },
-  '10-6':  { label: '10-6 · Ocupado',           color: '#eab308' },
-  '10-97': { label: '10-97 · En camino',        color: '#3b82f6' },
-  '10-23': { label: '10-23 · En escena',        color: '#a855f7' },
-  '10-7':  { label: '10-7 · Fuera de servicio', color: '#64748b' },
+  '10-8':  { label: '10-8 Â· Disponible',        color: '#22c55e' },
+  '10-6':  { label: '10-6 Â· Ocupado',           color: '#eab308' },
+  '10-97': { label: '10-97 Â· En camino',        color: '#3b82f6' },
+  '10-23': { label: '10-23 Â· En escena',        color: '#a855f7' },
+  '10-7':  { label: '10-7 Â· Fuera de servicio', color: '#64748b' },
 };
 
 const CALL_TYPES = {
-  POLICE:  { label: 'Policía',    color: '#3b82f6' },
-  MEDICAL: { label: 'Médica',     color: '#ef4444' },
+  POLICE:  { label: 'PolicÃ­a',    color: '#3b82f6' },
+  MEDICAL: { label: 'MÃ©dica',     color: '#ef4444' },
   FIRE:    { label: 'Incendio',   color: '#f97316' },
-  TRAFFIC: { label: 'Tráfico',    color: '#eab308' },
+  TRAFFIC: { label: 'TrÃ¡fico',    color: '#eab308' },
   SUSPECT: { label: 'Sospechoso', color: '#a855f7' },
   OTHER:   { label: 'Otro',       color: '#64748b' },
 };
 
-const CALL_PRIORITIES = { Baja: '#22c55e', Media: '#eab308', Alta: '#f97316', Crítica: '#ef4444' };
+const CALL_PRIORITIES = { Baja: '#22c55e', Media: '#eab308', Alta: '#f97316', CrÃ­tica: '#ef4444' };
 
 const CALL_STATUSES = {
   pendiente:  { label: 'Pendiente',  color: '#eab308' },
@@ -61,7 +61,7 @@ function loadDb() {
   for (const k of ['calls', 'units', 'roster', 'bolos', 'log', 'persons', 'vehicles', 'fines', 'warrants', 'reports']) {
     if (!Array.isArray(db[k])) db[k] = [];
   }
-  // Unidades de versiones anteriores: un solo operador → lista de oficiales.
+  // Unidades de versiones anteriores: un solo operador â†’ lista de oficiales.
   for (const u of db.units) {
     if (!Array.isArray(u.officers)) u.officers = u.operator ? [u.operator] : [];
     u.officers = u.officers
@@ -73,7 +73,7 @@ function loadDb() {
 
 function saveDb() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch {}
-  linkPushSoon(); // avisar al bot de Discord (si el enlace está configurado)
+  linkPushSoon(); // avisar al bot de Discord (si el enlace estÃ¡ configurado)
 }
 
 function nextId(prefix) { return prefix + '-' + (db.seq++); }
@@ -101,15 +101,15 @@ function fmtTime(ts) {
   });
 }
 
-// Roles que el propietario puede asignar (el Propietario se crea con su contraseña)
+// Roles que el propietario puede asignar (el Propietario se crea con su contraseÃ±a)
 const ROLES_ASSIGNABLE = ['Miembro', 'Despachador', 'Supervisor', 'Administrador'];
 
-// En esta PC se recuerdan la contraseña del propietario y los roles asignados
+// En esta PC se recuerdan la contraseÃ±a del propietario y los roles asignados
 // (para restaurarlos si el servidor de la nube se reinicia y los olvida)
 const OWNER_PASS_KEY = 'cad-erlc-owner-pass';
 const ROLES_CACHE_KEY = 'cad-erlc-roles-cache';
 let pendingOwnerPass = '';
-let ownerAutoTried = false; // evita reintentos en bucle si el servidor rechaza la restauración
+let ownerAutoTried = false; // evita reintentos en bucle si el servidor rechaza la restauraciÃ³n
 
 function getOwnerPass() {
   try { return localStorage.getItem(OWNER_PASS_KEY) || ''; } catch { return ''; }
@@ -125,7 +125,7 @@ function setOwnerPass(pass) {
 function deptInfo(key) {
   // Compatibilidad con registros viejos guardados como CHP: ahora es Miami Police.
   const k = key === 'CHP' ? 'MPD' : key;
-  return DEPARTMENTS[k] || { short: k || '—', name: k || 'Sin departamento', color: '#64748b' };
+  return DEPARTMENTS[k] || { short: k || 'â€”', name: k || 'Sin departamento', color: '#64748b' };
 }
 
 function deptBadgeHtml(key) {
@@ -134,21 +134,21 @@ function deptBadgeHtml(key) {
 }
 
 const ROLE_BADGES = {
-  Propietario:   { icon: '👑', color: '#eab308' },
-  Administrador: { icon: '🛡️', color: '#3b82f6' },
-  Supervisor:    { icon: '⭐', color: '#10b981' },
-  Despachador:   { icon: '🎧', color: '#a855f7' },
-  Miembro:       { icon: '🚓', color: '#94a3b8' },
+  Propietario:   { icon: 'ðŸ‘‘', color: '#eab308' },
+  Administrador: { icon: 'ðŸ›¡ï¸', color: '#3b82f6' },
+  Supervisor:    { icon: 'â­', color: '#10b981' },
+  Despachador:   { icon: 'ðŸŽ§', color: '#a855f7' },
+  Miembro:       { icon: 'ðŸš“', color: '#94a3b8' },
 };
 
-// Qué secciones ve cada rango. null = todas (el Propietario).
+// QuÃ© secciones ve cada rango. null = todas (el Propietario).
 // El Historial queda SIEMPRE solo para el Propietario.
 const ROLE_SECTIONS = {
   Propietario:   null,
   Administrador: ['despacho', 'mapa', 'unidades', 'roster', 'bolos', 'vehiculos', 'multas', 'ordenes', 'registros', 'audio'],
   Supervisor:    ['despacho', 'mapa', 'unidades', 'roster', 'bolos', 'vehiculos', 'multas', 'ordenes', 'registros', 'audio'],
   Despachador:   ['despacho', 'roster', 'ordenes', 'audio'],
-  // Los oficiales conservan las herramientas de policía; el Historial es solo del Propietario.
+  // Los oficiales conservan las herramientas de policÃ­a; el Historial es solo del Propietario.
   Miembro:       ['despacho', 'mapa', 'unidades', 'roster', 'bolos', 'vehiculos', 'multas', 'ordenes', 'registros', 'audio'],
 };
 
@@ -163,7 +163,7 @@ function isStaffRole(role) {
 }
 
 function sectionAllowed(tab) {
-  // La radio principal y el audio están siempre disponibles para todos.
+  // La radio principal y el audio estÃ¡n siempre disponibles para todos.
   if (tab === 'radio' || tab === 'audio') return true;
   if (currentRole === 'Propietario') return true;
   return (ROLE_SECTIONS[currentRole] || ROLE_SECTIONS.Miembro).includes(tab);
@@ -198,7 +198,7 @@ function cachedRoleFor(name) {
 
 function resolveRoleForName(name) {
   // Solo el rol guardado para ESE nombre. El Propietario se recupera con su
-  // contraseña al conectar la radio (auto-login), no se hereda entre nombres.
+  // contraseÃ±a al conectar la radio (auto-login), no se hereda entre nombres.
   return cachedRoleFor(name) || 'Miembro';
 }
 
@@ -211,15 +211,15 @@ function setCurrentRole(role) {
   applyRoleUI();
 }
 
-// Aplica el rango a la interfaz: pestañas, historial y ficha de usuario.
+// Aplica el rango a la interfaz: pestaÃ±as, historial y ficha de usuario.
 function applyRoleUI() {
   if (Radio.state.connected && Radio.state.role) currentRole = Radio.state.role;
   const chip = $('#user-chip');
   if (chip) {
     const b = ROLE_BADGES[currentRole];
     chip.textContent = currentUserName
-      ? '👤 ' + currentUserName + (b ? ' · ' + b.icon + ' ' + currentRole : ' · ' + currentRole)
-      : '👤 Invitado';
+      ? 'ðŸ‘¤ ' + currentUserName + (b ? ' Â· ' + b.icon + ' ' + currentRole : ' Â· ' + currentRole)
+      : 'ðŸ‘¤ Invitado';
     chip.classList.toggle('hidden', !currentUserName);
   }
   const logout = $('#logout-btn');
@@ -235,7 +235,7 @@ function applyRoleUI() {
   const clear = $('#log-clear');
   if (clear) clear.classList.toggle('hidden', currentRole !== 'Propietario');
 
-  // Si la pestaña actual ya no está permitida, ir a la primera disponible.
+  // Si la pestaÃ±a actual ya no estÃ¡ permitida, ir a la primera disponible.
   const active = document.querySelector('.tab.active');
   if (active && active.classList.contains('hidden')) {
     const first = Array.from(document.querySelectorAll('.tab')).find((b) => !b.classList.contains('hidden'));
@@ -284,7 +284,7 @@ function callCardHtml(c) {
   const assigned = c.units.map((uid) => {
     const u = db.units.find((x) => x.id === uid);
     if (!u) return '';
-    const short = (UNIT_STATUSES[u.status] || { label: u.status }).label.split('·')[0].trim();
+    const short = (UNIT_STATUSES[u.status] || { label: u.status }).label.split('Â·')[0].trim();
     return `<span class="chip">${esc(u.name)} <em>${esc(short)}</em></span>`;
   }).join('');
 
@@ -296,17 +296,17 @@ function callCardHtml(c) {
   const actions = [];
   if (c.status !== 'cerrada') {
     if (freeUnits.length) {
-      actions.push(`<select class="unit-select" data-id="${c.id}"><option value="">Elegir unidad…</option>${freeOptions}</select>`);
-      actions.push(`<button class="btn btn-small btn-primary" data-action="dispatch" data-id="${c.id}">📟 Despachar</button>`);
+      actions.push(`<select class="unit-select" data-id="${c.id}"><option value="">Elegir unidadâ€¦</option>${freeOptions}</select>`);
+      actions.push(`<button class="btn btn-small btn-primary" data-action="dispatch" data-id="${c.id}">ðŸ“Ÿ Despachar</button>`);
     } else if (c.status === 'pendiente') {
       actions.push('<span class="muted small">Sin unidades disponibles</span>');
     }
     if (c.status === 'despachada') {
-      actions.push(`<button class="btn btn-small" data-action="scene" data-id="${c.id}">📍 Marcar en escena</button>`);
+      actions.push(`<button class="btn btn-small" data-action="scene" data-id="${c.id}">ðŸ“ Marcar en escena</button>`);
     }
-    actions.push(`<button class="btn btn-small btn-ok" data-action="close" data-id="${c.id}">✔ Cerrar</button>`);
+    actions.push(`<button class="btn btn-small btn-ok" data-action="close" data-id="${c.id}">âœ” Cerrar</button>`);
   }
-  actions.push(`<button class="btn btn-small btn-danger" data-action="delete" data-id="${c.id}">🗑</button>`);
+  actions.push(`<button class="btn btn-small btn-danger" data-action="delete" data-id="${c.id}">ðŸ—‘</button>`);
 
   return `
   <div class="card" style="border-left-color:${t.color}">
@@ -314,10 +314,10 @@ function callCardHtml(c) {
       <span class="pill" style="color:${t.color};background:${t.color}1c">${esc(t.label)}</span>
       <span class="pill" style="color:${p};background:${p}1c">Prioridad ${esc(c.priority)}</span>
       <span class="pill" style="color:${st.color};background:${st.color}1c">${esc(st.label)}</span>
-      <span class="muted small">#${esc(c.id)} · ${fmtTime(c.createdAt)}</span>
+      <span class="muted small">#${esc(c.id)} Â· ${fmtTime(c.createdAt)}</span>
     </div>
     <div class="card-body">
-      <div class="card-location">📍 ${esc(c.location)}</div>
+      <div class="card-location">ðŸ“ ${esc(c.location)}</div>
       ${c.description ? `<div class="muted">${esc(c.description)}</div>` : ''}
       ${c.caller ? `<div class="muted small">Reportado por: ${esc(c.caller)}</div>` : ''}
       ${assigned ? `<div class="chips">${assigned}</div>` : ''}
@@ -345,9 +345,9 @@ function renderCalls() {
     return;
   }
   const groups = [
-    { title: '🚨 Pendientes', list: calls.filter((c) => c.status === 'pendiente') },
-    { title: '📟 Activas', list: calls.filter((c) => c.status === 'despachada' || c.status === 'en_escena') },
-    { title: '✅ Cerradas', list: calls.filter((c) => c.status === 'cerrada') },
+    { title: 'ðŸš¨ Pendientes', list: calls.filter((c) => c.status === 'pendiente') },
+    { title: 'ðŸ“Ÿ Activas', list: calls.filter((c) => c.status === 'despachada' || c.status === 'en_escena') },
+    { title: 'âœ… Cerradas', list: calls.filter((c) => c.status === 'cerrada') },
   ];
   cont.innerHTML = groups.filter((g) => g.list.length)
     .map((g) => sectionHtml(g.title, g.list.length, `<div class="cards">${g.list.map(callCardHtml).join('')}</div>`))
@@ -407,7 +407,7 @@ $('#calls-list').addEventListener('click', (e) => {
   } else if (action === 'close') {
     closeCall(call);
   } else if (action === 'delete') {
-    if (!confirm(`¿Eliminar la llamada #${call.id}?`)) return;
+    if (!confirm(`Â¿Eliminar la llamada #${call.id}?`)) return;
     freeCallUnits(call);
     db.calls = db.calls.filter((c) => c.id !== call.id);
     addLog(`Llamada #${call.id} eliminada`);
@@ -430,7 +430,7 @@ function setUnitStatus(unit, status) {
       unit.callId = null;
     }
   }
-  addLog(`Unidad ${unit.name} → ${(UNIT_STATUSES[status] || { label: status }).label}`);
+  addLog(`Unidad ${unit.name} â†’ ${(UNIT_STATUSES[status] || { label: status }).label}`);
 }
 
 // Oficiales de una unidad (compatible con unidades viejas de un solo operador)
@@ -468,21 +468,21 @@ function unitRowHtml(u) {
     .join('');
   const officersHtml = officers.length
     ? officers.map((n) => `<span class="unit-officer${String(n).toLowerCase() === me.toLowerCase() ? ' me' : ''}">${esc(n)}</span>`).join('')
-    : '<span class="muted">—</span>';
+    : '<span class="muted">â€”</span>';
   const canDelete = staff || (mine && officers.length <= 1);
   return `<tr>
       <td><strong>${esc(u.name)}</strong></td>
       <td>${deptBadgeHtml(u.dept)}</td>
       <td><div class="unit-officers">${officersHtml}</div></td>
       <td><span class="pill" style="color:${st.color};background:${st.color}1c">${esc(st.label)}</span></td>
-      <td>${call ? esc('#' + call.id + ' · ' + call.location) : '<span class="muted">—</span>'}</td>
+      <td>${call ? esc('#' + call.id + ' Â· ' + call.location) : '<span class="muted">â€”</span>'}</td>
       <td class="row-actions">
         <div class="unit-actions">
           <select class="status-select" data-id="${u.id}" ${canEdit ? '' : 'disabled'} title="${canEdit ? 'Cambiar estado' : 'Solo los oficiales de esta unidad pueden cambiarla'}">${options}</select>
-          ${canJoin ? `<button class="btn btn-small" data-action="unit-join" data-id="${u.id}" title="Unirme a esta unidad">➕ Unirme</button>` : ''}
-          ${mine ? `<button class="btn btn-small" data-action="unit-leave" data-id="${u.id}" title="Salir de esta unidad">🚪 Salir</button>` : ''}
-          ${canDelete ? `<button class="btn btn-small btn-danger" data-action="unit-delete" data-id="${u.id}" title="Eliminar unidad">🗑</button>` : ''}
-          ${!canEdit ? '<span class="unit-lock" title="Solo los oficiales de esta unidad pueden modificarla">🔒</span>' : ''}
+          ${canJoin ? `<button class="btn btn-small" data-action="unit-join" data-id="${u.id}" title="Unirme a esta unidad">âž• Unirme</button>` : ''}
+          ${mine ? `<button class="btn btn-small" data-action="unit-leave" data-id="${u.id}" title="Salir de esta unidad">ðŸšª Salir</button>` : ''}
+          ${canDelete ? `<button class="btn btn-small btn-danger" data-action="unit-delete" data-id="${u.id}" title="Eliminar unidad">ðŸ—‘</button>` : ''}
+          ${!canEdit ? '<span class="unit-lock" title="Solo los oficiales de esta unidad pueden modificarla">ðŸ”’</span>' : ''}
         </div>
       </td>
     </tr>`;
@@ -493,14 +493,14 @@ function renderUnits() {
   const opInput = $('#unit-operator');
   if (opInput && !opInput.value && currentUserName) opInput.value = currentUserName;
   if (!db.units.length) {
-    cont.innerHTML = '<div class="empty">Sin unidades. Creá la primera o unite a una existente.</div>';
+    cont.innerHTML = '<div class="empty">Sin unidades. CreÃ¡ la primera o unite a una existente.</div>';
     return;
   }
   const groups = [
-    { title: '🟢 Disponibles', list: db.units.filter((u) => u.status === '10-8') },
-    { title: '🔵 En servicio', list: db.units.filter((u) => u.status === '10-97' || u.status === '10-23') },
-    { title: '🟡 Ocupadas', list: db.units.filter((u) => u.status === '10-6') },
-    { title: '⚪ Fuera de servicio', list: db.units.filter((u) => u.status === '10-7') },
+    { title: 'ðŸŸ¢ Disponibles', list: db.units.filter((u) => u.status === '10-8') },
+    { title: 'ðŸ”µ En servicio', list: db.units.filter((u) => u.status === '10-97' || u.status === '10-23') },
+    { title: 'ðŸŸ¡ Ocupadas', list: db.units.filter((u) => u.status === '10-6') },
+    { title: 'âšª Fuera de servicio', list: db.units.filter((u) => u.status === '10-7') },
   ];
   cont.innerHTML = groups.filter((g) => g.list.length).map((g) => sectionHtml(
     g.title, g.list.length,
@@ -515,7 +515,7 @@ $('#units-sections').addEventListener('change', (e) => {
   const unit = db.units.find((u) => u.id === sel.dataset.id);
   if (!unit) return;
   if (!isUnitMember(unit) && !isStaffRole()) {
-    flash('⛔ Solo los oficiales de esa unidad pueden cambiar su estado.');
+    flash('â›” Solo los oficiales de esa unidad pueden cambiar su estado.');
     renderAll();
     return;
   }
@@ -533,7 +533,7 @@ $('#units-sections').addEventListener('click', (e) => {
   if (btn.dataset.action === 'unit-join') {
     const actual = myUnit();
     if (actual && actual.id !== unit.id) {
-      flash('⚠️ Ya estás en la unidad ' + actual.name + '. Salí de ella para unirte a otra.');
+      flash('âš ï¸ Ya estÃ¡s en la unidad ' + actual.name + '. SalÃ­ de ella para unirte a otra.');
       return;
     }
     const me = currentOfficerName();
@@ -542,10 +542,10 @@ $('#units-sections').addEventListener('click', (e) => {
     unit.officers = current.slice();
     unit.officers.push(me);
     if (!unit.operator) unit.operator = me;
-    addLog(`Unidad ${unit.name}: se unió ${me}`);
+    addLog(`Unidad ${unit.name}: se uniÃ³ ${me}`);
     saveDb();
     renderAll();
-    flash('✅ Te uniste a la unidad ' + unit.name);
+    flash('âœ… Te uniste a la unidad ' + unit.name);
     return;
   }
 
@@ -555,7 +555,7 @@ $('#units-sections').addEventListener('click', (e) => {
     if (unit.operator && String(unit.operator).toLowerCase() === me.toLowerCase()) {
       unit.operator = unit.officers[0] || '';
     }
-    addLog(`Unidad ${unit.name}: salió ${me}`);
+    addLog(`Unidad ${unit.name}: saliÃ³ ${me}`);
     saveDb();
     renderAll();
     flash('Saliste de la unidad ' + unit.name);
@@ -566,10 +566,10 @@ $('#units-sections').addEventListener('click', (e) => {
     const officers = unitOfficers(unit);
     const allowed = isStaffRole() || (isUnitMember(unit) && officers.length <= 1);
     if (!allowed) {
-      flash('⛔ Solo el Propietario/Administrador o el último oficial de la unidad pueden eliminarla.');
+      flash('â›” Solo el Propietario/Administrador o el Ãºltimo oficial de la unidad pueden eliminarla.');
       return;
     }
-    if (!confirm(`¿Eliminar la unidad ${unit.name}?`)) return;
+    if (!confirm(`Â¿Eliminar la unidad ${unit.name}?`)) return;
     if (unit.callId) {
       const call = db.calls.find((c) => c.id === unit.callId);
       if (call) call.units = call.units.filter((x) => x !== unit.id);
@@ -588,7 +588,7 @@ $('#units-sections').addEventListener('click', (e) => {
 function renderRoster() {
   const cont = $('#roster-sections');
   if (!db.roster.length) {
-    cont.innerHTML = '<div class="empty">Roster vacío.</div>';
+    cont.innerHTML = '<div class="empty">Roster vacÃ­o.</div>';
     return;
   }
   const byDept = {};
@@ -598,7 +598,7 @@ function renderRoster() {
     `<table class="table"><thead><tr><th>Nombre</th><th>Rango</th><th></th></tr></thead><tbody>${list.map((p) => `<tr>
       <td><strong>${esc(p.name)}</strong></td>
       <td>${esc(p.rank)}</td>
-      <td class="row-actions"><button class="btn btn-small btn-danger" data-action="roster-delete" data-id="${p.id}">🗑</button></td>
+      <td class="row-actions"><button class="btn btn-small btn-danger" data-action="roster-delete" data-id="${p.id}">ðŸ—‘</button></td>
     </tr>`).join('')}</tbody></table>`,
     'table-section',
   )).join('');
@@ -609,7 +609,7 @@ $('#roster-sections').addEventListener('click', (e) => {
   if (!btn) return;
   const p = db.roster.find((x) => x.id === btn.dataset.id);
   if (!p) return;
-  if (!confirm(`¿Quitar a ${p.name} del roster?`)) return;
+  if (!confirm(`Â¿Quitar a ${p.name} del roster?`)) return;
   db.roster = db.roster.filter((x) => x.id !== p.id);
   addLog(`Roster: ${p.name} (${p.rank}) eliminado`);
   saveDb();
@@ -622,12 +622,12 @@ $('#roster-sections').addEventListener('click', (e) => {
 
 function boloCardHtml(b) {
   const active = !b.resolved;
-  const color = b.tipo === 'Vehículo' ? '#f59e0b' : '#a855f7';
+  const color = b.tipo === 'VehÃ­culo' ? '#f59e0b' : '#a855f7';
   return `<div class="card ${active ? '' : 'card-done'}" style="border-left-color:${color}">
       <div class="card-head">
         <span class="pill" style="color:${color};background:${color}1c">${esc(b.tipo)}</span>
         ${active ? '' : '<span class="pill" style="color:#22c55e;background:#22c55e1c">Resuelto</span>'}
-        <span class="muted small">#${esc(b.id)} · ${fmtTime(b.createdAt)}</span>
+        <span class="muted small">#${esc(b.id)} Â· ${fmtTime(b.createdAt)}</span>
       </div>
       <div class="card-body">
         <div>${esc(b.description)}</div>
@@ -635,8 +635,8 @@ function boloCardHtml(b) {
         ${b.reason ? `<div class="muted small">Motivo: ${esc(b.reason)}</div>` : ''}
       </div>
       <div class="card-actions">
-        ${active ? `<button class="btn btn-small btn-ok" data-action="bolo-resolve" data-id="${b.id}">✔ Resuelto</button>` : ''}
-        <button class="btn btn-small btn-danger" data-action="bolo-delete" data-id="${b.id}">🗑</button>
+        ${active ? `<button class="btn btn-small btn-ok" data-action="bolo-resolve" data-id="${b.id}">âœ” Resuelto</button>` : ''}
+        <button class="btn btn-small btn-danger" data-action="bolo-delete" data-id="${b.id}">ðŸ—‘</button>
       </div>
     </div>`;
 }
@@ -650,8 +650,8 @@ function renderBolos() {
   const active = db.bolos.filter((b) => !b.resolved);
   const done = db.bolos.filter((b) => b.resolved);
   cont.innerHTML =
-    (active.length ? sectionHtml('🚨 Activos', active.length, `<div class="cards">${active.map(boloCardHtml).join('')}</div>`) : '') +
-    (done.length ? sectionHtml('✅ Resueltos', done.length, `<div class="cards">${done.map(boloCardHtml).join('')}</div>`, 'section-done') : '');
+    (active.length ? sectionHtml('ðŸš¨ Activos', active.length, `<div class="cards">${active.map(boloCardHtml).join('')}</div>`) : '') +
+    (done.length ? sectionHtml('âœ… Resueltos', done.length, `<div class="cards">${done.map(boloCardHtml).join('')}</div>`, 'section-done') : '');
 }
 
 $('#bolos-list').addEventListener('click', (e) => {
@@ -664,7 +664,7 @@ $('#bolos-list').addEventListener('click', (e) => {
     b.resolved = true;
     addLog(`BOLO #${b.id} resuelto`);
   } else if (btn.dataset.action === 'bolo-delete') {
-    if (!confirm(`¿Eliminar el BOLO #${b.id}?`)) return;
+    if (!confirm(`Â¿Eliminar el BOLO #${b.id}?`)) return;
     db.bolos = db.bolos.filter((x) => x.id !== b.id);
     addLog(`BOLO #${b.id} eliminado`);
   }
@@ -674,18 +674,18 @@ $('#bolos-list').addEventListener('click', (e) => {
 });
 
 // ============================================================
-// 8b. Secciones de datos: resumen, vehículos, multas y órdenes
+// 8b. Secciones de datos: resumen, vehÃ­culos, multas y Ã³rdenes
 // ============================================================
 
 function renderStats() {
   const cont = $('#stats-row');
   if (!cont) return;
   const cards = [
-    { icon: '🚨', label: 'Llamadas activas', value: db.calls.filter((c) => c.status !== 'cerrada').length, tab: 'despacho' },
-    { icon: '🚓', label: 'Unidades disponibles', value: `${db.units.filter((u) => u.status === '10-8').length}/${db.units.length}`, tab: 'unidades' },
-    { icon: '🔎', label: 'BOLOs activos', value: db.bolos.filter((b) => !b.resolved).length, tab: 'bolos' },
-    { icon: '🚗', label: 'Vehículos robados', value: db.vehicles.filter((v) => v.status === 'Robado').length, tab: 'vehiculos' },
-    { icon: '🧾', label: 'Multas pendientes', value: db.fines.filter((f) => f.status !== 'pagada').length, tab: 'multas' },
+    { icon: 'ðŸš¨', label: 'Llamadas activas', value: db.calls.filter((c) => c.status !== 'cerrada').length, tab: 'despacho' },
+    { icon: 'ðŸš“', label: 'Unidades disponibles', value: `${db.units.filter((u) => u.status === '10-8').length}/${db.units.length}`, tab: 'unidades' },
+    { icon: 'ðŸ”Ž', label: 'BOLOs activos', value: db.bolos.filter((b) => !b.resolved).length, tab: 'bolos' },
+    { icon: 'ðŸš—', label: 'VehÃ­culos robados', value: db.vehicles.filter((v) => v.status === 'Robado').length, tab: 'vehiculos' },
+    { icon: 'ðŸ§¾', label: 'Multas pendientes', value: db.fines.filter((f) => f.status !== 'pagada').length, tab: 'multas' },
   ];
   cont.innerHTML = cards.map((c) => `
     <button class="stat-card" type="button" data-go-tab="${c.tab}">
@@ -727,16 +727,16 @@ function renderVehiculos() {
   document.querySelectorAll('[data-veh-filter]').forEach((b) => b.classList.toggle('active', b.dataset.vehFilter === vehFilter));
   let list = db.vehicles.slice().sort((a, b) => (b.status === 'Robado') - (a.status === 'Robado') || (b.ts || 0) - (a.ts || 0));
   if (vehFilter === 'robados') list = list.filter((v) => v.status === 'Robado');
-  if (!list.length) { cont.innerHTML = '<div class="empty">Sin vehículos.</div>'; return; }
-  cont.innerHTML = `<table class="table"><thead><tr><th>Placa</th><th>Modelo</th><th>Color</th><th>Dueño</th><th>Estado</th><th></th></tr></thead><tbody>${list.map((v) => `<tr>
+  if (!list.length) { cont.innerHTML = '<div class="empty">Sin vehÃ­culos.</div>'; return; }
+  cont.innerHTML = `<table class="table"><thead><tr><th>Placa</th><th>Modelo</th><th>Color</th><th>DueÃ±o</th><th>Estado</th><th></th></tr></thead><tbody>${list.map((v) => `<tr>
     <td><strong>${esc(v.plate)}</strong></td>
-    <td>${esc(v.model || '—')}</td>
-    <td>${esc(v.color || '—')}</td>
-    <td>${esc(v.owner || '—')}</td>
+    <td>${esc(v.model || 'â€”')}</td>
+    <td>${esc(v.color || 'â€”')}</td>
+    <td>${esc(v.owner || 'â€”')}</td>
     <td><span class="tag ${v.status === 'Robado' ? 'tag-bad' : 'tag-ok'}">${esc(v.status)}</span></td>
     <td class="row-actions">
-      <button class="btn btn-small" type="button" data-open-rec="vehicle" data-id="${esc(v.id)}">👁 Ver</button>
-      <button class="btn btn-small ${v.status === 'Robado' ? 'btn-ok' : 'btn-danger'}" type="button" data-action="vehicle-stolen" data-id="${esc(v.id)}">${v.status === 'Robado' ? '✔' : '⚠️'}</button>
+      <button class="btn btn-small" type="button" data-open-rec="vehicle" data-id="${esc(v.id)}">ðŸ‘ Ver</button>
+      <button class="btn btn-small ${v.status === 'Robado' ? 'btn-ok' : 'btn-danger'}" type="button" data-action="vehicle-stolen" data-id="${esc(v.id)}">${v.status === 'Robado' ? 'âœ”' : 'âš ï¸'}</button>
     </td></tr>`).join('')}</tbody></table>`;
 }
 
@@ -750,8 +750,8 @@ function renderMultas() {
     const paid = db.fines.filter((f) => f.status === 'pagada');
     const sum = (arr) => arr.reduce((acc, f) => acc + (f.amount || 0), 0);
     totals.innerHTML = `
-      <div class="stat-card static"><span class="stat-icon">⏳</span><span class="stat-info"><span class="stat-value">$${sum(pending)}</span><span class="stat-label">${pending.length} pendientes</span></span></div>
-      <div class="stat-card static"><span class="stat-icon">✅</span><span class="stat-info"><span class="stat-value">$${sum(paid)}</span><span class="stat-label">${paid.length} pagadas</span></span></div>`;
+      <div class="stat-card static"><span class="stat-icon">â³</span><span class="stat-info"><span class="stat-value">$${sum(pending)}</span><span class="stat-label">${pending.length} pendientes</span></span></div>
+      <div class="stat-card static"><span class="stat-icon">âœ…</span><span class="stat-info"><span class="stat-value">$${sum(paid)}</span><span class="stat-label">${paid.length} pagadas</span></span></div>`;
   }
   let list = db.fines.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
   if (fineFilter === 'pendientes') list = list.filter((f) => f.status !== 'pagada');
@@ -760,11 +760,11 @@ function renderMultas() {
   cont.innerHTML = `<table class="table"><thead><tr><th>Persona</th><th>Monto</th><th>Motivo</th><th>Estado</th><th></th></tr></thead><tbody>${list.map((f) => `<tr>
     <td><strong>${esc(f.person)}</strong></td>
     <td>$${f.amount}</td>
-    <td>${esc(f.reason || '—')}</td>
+    <td>${esc(f.reason || 'â€”')}</td>
     <td><span class="tag ${f.status === 'pagada' ? 'tag-ok' : 'tag-warn'}">${esc(f.status)}</span></td>
     <td class="row-actions">
-      <button class="btn btn-small" type="button" data-open-rec="fine" data-id="${esc(f.id)}">👁 Ver</button>
-      <button class="btn btn-small ${f.status === 'pagada' ? '' : 'btn-ok'}" type="button" data-action="fine-toggle" data-id="${esc(f.id)}">${f.status === 'pagada' ? '↩️' : '✅'}</button>
+      <button class="btn btn-small" type="button" data-open-rec="fine" data-id="${esc(f.id)}">ðŸ‘ Ver</button>
+      <button class="btn btn-small ${f.status === 'pagada' ? '' : 'btn-ok'}" type="button" data-action="fine-toggle" data-id="${esc(f.id)}">${f.status === 'pagada' ? 'â†©ï¸' : 'âœ…'}</button>
     </td></tr>`).join('')}</tbody></table>`;
 }
 
@@ -775,15 +775,15 @@ function renderOrdenes() {
   let list = db.warrants.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
   if (warrantFilter === 'activas') list = list.filter((w) => w.status === 'activa');
   if (warrantFilter === 'cumplidas') list = list.filter((w) => w.status === 'cumplida');
-  if (!list.length) { cont.innerHTML = '<div class="empty">Sin órdenes.</div>'; return; }
+  if (!list.length) { cont.innerHTML = '<div class="empty">Sin Ã³rdenes.</div>'; return; }
   cont.innerHTML = `<table class="table"><thead><tr><th>Persona</th><th>Tipo</th><th>Motivo</th><th>Estado</th><th></th></tr></thead><tbody>${list.map((w) => `<tr>
     <td><strong>${esc(w.person)}</strong></td>
-    <td>${esc(w.wkind || '—')}</td>
-    <td>${esc(w.reason || '—')}</td>
+    <td>${esc(w.wkind || 'â€”')}</td>
+    <td>${esc(w.reason || 'â€”')}</td>
     <td><span class="tag ${w.status === 'activa' ? 'tag-bad' : 'tag-ok'}">${esc(w.status)}</span></td>
     <td class="row-actions">
-      <button class="btn btn-small" type="button" data-open-rec="warrant" data-id="${esc(w.id)}">👁 Ver</button>
-      <button class="btn btn-small ${w.status === 'cumplida' ? '' : 'btn-ok'}" type="button" data-action="warrant-toggle" data-id="${esc(w.id)}">${w.status === 'cumplida' ? '↩️' : '✅'}</button>
+      <button class="btn btn-small" type="button" data-open-rec="warrant" data-id="${esc(w.id)}">ðŸ‘ Ver</button>
+      <button class="btn btn-small ${w.status === 'cumplida' ? '' : 'btn-ok'}" type="button" data-action="warrant-toggle" data-id="${esc(w.id)}">${w.status === 'cumplida' ? 'â†©ï¸' : 'âœ…'}</button>
     </td></tr>`).join('')}</tbody></table>`;
 }
 
@@ -815,7 +815,7 @@ function wireDataSections() {
 }
 
 // ============================================================
-// 9. Registros: personas, vehículos, multas, órdenes y reportes
+// 9. Registros: personas, vehÃ­culos, multas, Ã³rdenes y reportes
 // ============================================================
 
 const REC_PREFIX = { person: 'PER', vehicle: 'VEH', fine: 'MUL', warrant: 'ORD', report: 'REP' };
@@ -834,50 +834,50 @@ function officerName() {
 function recFormHtml(kind) {
   if (kind === 'person') {
     return `
-      <div class="field wide"><label>Nombre completo *</label><input name="name" required placeholder="Ej: Juan Pérez" /></div>
+      <div class="field wide"><label>Nombre completo *</label><input name="name" required placeholder="Ej: Juan PÃ©rez" /></div>
       <div class="field"><label>DNI *</label><input name="dni" required placeholder="Ej: C1234567 o CA-12345678" /></div>
       <div class="field"><label>Fecha de nacimiento</label><input name="dob" type="date" /></div>
-      <div class="field"><label>Sexo</label><select name="sex"><option value="">—</option><option value="M">Masculino (M)</option><option value="F">Femenino (F)</option><option value="X">No binario (X)</option></select></div>
-      <div class="field"><label>Cabello</label><input name="hair" placeholder="Ej: Castaño" /></div>
+      <div class="field"><label>Sexo</label><select name="sex"><option value="">â€”</option><option value="M">Masculino (M)</option><option value="F">Femenino (F)</option><option value="X">No binario (X)</option></select></div>
+      <div class="field"><label>Cabello</label><input name="hair" placeholder="Ej: CastaÃ±o" /></div>
       <div class="field"><label>Ojos</label><input name="eyes" placeholder="Ej: Marrones" /></div>
       <div class="field"><label>Altura (cm)</label><input name="heightCm" type="number" min="120" max="230" placeholder="Ej: 175" /></div>
       <div class="field"><label>Peso (kg)</label><input name="weightKg" type="number" min="30" max="250" step="0.1" placeholder="Ej: 70" /></div>
-      <div class="field wide"><label>Dirección</label><input name="address" placeholder="Ej: 1234 Mission Blvd" /></div>
+      <div class="field wide"><label>DirecciÃ³n</label><input name="address" placeholder="Ej: 1234 Mission Blvd" /></div>
       <div class="field"><label>Ciudad</label><input name="city" value="Los Angeles" /></div>
-      <div class="field"><label>Código postal</label><input name="zip" inputmode="numeric" maxlength="5" placeholder="90001" /></div>
+      <div class="field"><label>CÃ³digo postal</label><input name="zip" inputmode="numeric" maxlength="5" placeholder="90001" /></div>
       <div class="field wide"><label>Notas / antecedentes</label><input name="notes" placeholder="Ej: Antecedente por robo (2025)" /></div>
-      <div class="field field-btn"><button class="btn btn-primary" type="submit">➕ Guardar persona</button></div>`;
+      <div class="field field-btn"><button class="btn btn-primary" type="submit">âž• Guardar persona</button></div>`;
   }
   if (kind === 'vehicle') {
     return `
       <div class="field"><label>Placa *</label><input name="plate" required placeholder="Ej: ABC 123" /></div>
       <div class="field wide"><label>Marca / modelo</label><input name="model" placeholder="Ej: Bravado Banshee" /></div>
       <div class="field"><label>Color</label><input name="color" placeholder="Ej: Rojo" /></div>
-      <div class="field"><label>Dueño (opcional)</label><input name="owner" placeholder="Ej: Juan Pérez" /></div>
+      <div class="field"><label>DueÃ±o (opcional)</label><input name="owner" placeholder="Ej: Juan PÃ©rez" /></div>
       <div class="field"><label>Estado</label><select name="status"><option>Normal</option><option>Robado</option></select></div>
-      <div class="field wide"><label>Notas</label><input name="notes" placeholder="Ej: Rayón en la puerta derecha" /></div>
-      <div class="field field-btn"><button class="btn btn-primary" type="submit">➕ Guardar vehículo</button></div>`;
+      <div class="field wide"><label>Notas</label><input name="notes" placeholder="Ej: RayÃ³n en la puerta derecha" /></div>
+      <div class="field field-btn"><button class="btn btn-primary" type="submit">âž• Guardar vehÃ­culo</button></div>`;
   }
   if (kind === 'fine') {
     return `
       <div class="field wide"><label>Persona *</label><input name="person" required placeholder="Nombre del infractor" /></div>
       <div class="field"><label>Monto ($)</label><input name="amount" type="number" min="0" step="50" required placeholder="Ej: 500" /></div>
       <div class="field wide"><label>Motivo *</label><input name="reason" required placeholder="Ej: Exceso de velocidad" /></div>
-      <div class="field field-btn"><button class="btn btn-primary" type="submit">➕ Emitir multa</button></div>`;
+      <div class="field field-btn"><button class="btn btn-primary" type="submit">âž• Emitir multa</button></div>`;
   }
   if (kind === 'warrant') {
     return `
       <div class="field wide"><label>Persona *</label><input name="person" required placeholder="Nombre del buscado" /></div>
-      <div class="field"><label>Tipo</label><select name="kind"><option>Arresto</option><option>Registro</option><option>Citación</option></select></div>
+      <div class="field"><label>Tipo</label><select name="kind"><option>Arresto</option><option>Registro</option><option>CitaciÃ³n</option></select></div>
       <div class="field wide"><label>Motivo *</label><input name="reason" required placeholder="Ej: Robo a mano armada" /></div>
-      <div class="field field-btn"><button class="btn btn-danger" type="submit">⚖️ Emitir orden</button></div>`;
+      <div class="field field-btn"><button class="btn btn-danger" type="submit">âš–ï¸ Emitir orden</button></div>`;
   }
   return `
-    <div class="field wide"><label>Título *</label><input name="title" required placeholder="Ej: Arresto por resistencia" /></div>
-    <div class="field"><label>Tipo</label><select name="kind"><option>Arresto</option><option>Incidente</option><option>Tráfico</option><option>Otro</option></select></div>
-    <div class="field wide"><label>Involucrados</label><input name="involved" placeholder="Ej: Juan Pérez · Testigo: Marta Gómez" /></div>
-    <div class="field wide"><label>Narrativa *</label><textarea name="body" required rows="4" placeholder="Contá qué pasó, paso a paso…"></textarea></div>
-    <div class="field field-btn"><button class="btn btn-primary" type="submit">➕ Guardar reporte</button></div>`;
+    <div class="field wide"><label>TÃ­tulo *</label><input name="title" required placeholder="Ej: Arresto por resistencia" /></div>
+    <div class="field"><label>Tipo</label><select name="kind"><option>Arresto</option><option>Incidente</option><option>TrÃ¡fico</option><option>Otro</option></select></div>
+    <div class="field wide"><label>Involucrados</label><input name="involved" placeholder="Ej: Juan PÃ©rez Â· Testigo: Marta GÃ³mez" /></div>
+    <div class="field wide"><label>Narrativa *</label><textarea name="body" required rows="4" placeholder="ContÃ¡ quÃ© pasÃ³, paso a pasoâ€¦"></textarea></div>
+    <div class="field field-btn"><button class="btn btn-primary" type="submit">âž• Guardar reporte</button></div>`;
 }
 
 function createRecordFromForm() {
@@ -910,28 +910,28 @@ function createRecordFromForm() {
       notes: val('notes'),
     });
     db.persons.unshift(rec);
-    addLog('📇 Persona registrada: ' + rec.name);
+    addLog('ðŸ“‡ Persona registrada: ' + rec.name);
   } else if (kind === 'vehicle') {
     Object.assign(rec, { plate: val('plate').toUpperCase(), model: val('model'), color: val('color'), owner: val('owner'), status: val('status') || 'Normal', notes: val('notes') });
     db.vehicles.unshift(rec);
-    addLog('🚗 Vehículo registrado: ' + rec.plate + (rec.model ? ' · ' + rec.model : '') + (rec.status === 'Robado' ? ' ⚠️ ROBADO' : ''));
+    addLog('ðŸš— VehÃ­culo registrado: ' + rec.plate + (rec.model ? ' Â· ' + rec.model : '') + (rec.status === 'Robado' ? ' âš ï¸ ROBADO' : ''));
   } else if (kind === 'fine') {
     Object.assign(rec, { person: val('person'), amount: Math.max(0, parseInt(fd.get('amount'), 10) || 0), reason: val('reason'), officer: officerName(), status: 'pendiente' });
     db.fines.unshift(rec);
-    addLog('🧾 Multa de $' + rec.amount + ' a ' + rec.person + ' — ' + rec.reason);
+    addLog('ðŸ§¾ Multa de $' + rec.amount + ' a ' + rec.person + ' â€” ' + rec.reason);
   } else if (kind === 'warrant') {
     Object.assign(rec, { person: val('person'), wkind: val('kind') || 'Arresto', reason: val('reason'), officer: officerName(), status: 'activa' });
     db.warrants.unshift(rec);
-    addLog('⚖️ Orden de ' + rec.wkind.toLowerCase() + ' contra ' + rec.person + ' — ' + rec.reason);
+    addLog('âš–ï¸ Orden de ' + rec.wkind.toLowerCase() + ' contra ' + rec.person + ' â€” ' + rec.reason);
   } else {
     Object.assign(rec, { title: val('title'), rkind: val('kind') || 'Incidente', involved: val('involved'), body: val('body'), officer: officerName() });
     db.reports.unshift(rec);
-    addLog('📝 Reporte: ' + rec.title);
+    addLog('ðŸ“ Reporte: ' + rec.title);
   }
 
   saveDb();
   $('#rec-form').reset();
-  flash('✅ Guardado: ' + (rec.name || rec.plate || rec.title || rec.person || 'registro'));
+  flash('âœ… Guardado: ' + (rec.name || rec.plate || rec.title || rec.person || 'registro'));
   renderAll();
 }
 
@@ -942,20 +942,20 @@ function personAntecedents(p) {
     out.push({
       ts: Number(f.ts) || 0,
       tone: f.status === 'pagada' ? 'ok' : 'warn',
-      icon: '🧾',
+      icon: 'ðŸ§¾',
       label: 'Multa',
-      title: '$' + (Number(f.amount) || 0) + ' · ' + (f.reason || 'Sin motivo'),
-      meta: [f.status || 'pendiente', f.officer ? 'por ' + f.officer : '', fmtTime(f.ts)].filter(Boolean).join(' · '),
+      title: '$' + (Number(f.amount) || 0) + ' Â· ' + (f.reason || 'Sin motivo'),
+      meta: [f.status || 'pendiente', f.officer ? 'por ' + f.officer : '', fmtTime(f.ts)].filter(Boolean).join(' Â· '),
     });
   }
   for (const w of db.warrants.filter((x) => sameName(x.person, name))) {
     out.push({
       ts: Number(w.ts) || 0,
       tone: w.status === 'activa' ? 'bad' : 'ok',
-      icon: '⚖️',
+      icon: 'âš–ï¸',
       label: 'Orden',
-      title: (w.wkind || 'Orden') + ' · ' + (w.reason || 'Sin motivo'),
-      meta: [w.status || 'activa', w.officer ? 'por ' + w.officer : '', fmtTime(w.ts)].filter(Boolean).join(' · '),
+      title: (w.wkind || 'Orden') + ' Â· ' + (w.reason || 'Sin motivo'),
+      meta: [w.status || 'activa', w.officer ? 'por ' + w.officer : '', fmtTime(w.ts)].filter(Boolean).join(' Â· '),
     });
   }
   const needle = name.toLowerCase();
@@ -965,17 +965,17 @@ function personAntecedents(p) {
     out.push({
       ts: Number(r.ts) || 0,
       tone: 'info',
-      icon: '📝',
+      icon: 'ðŸ“',
       label: 'Reporte',
       title: r.title || 'Reporte',
-      meta: [r.rkind || '', r.officer ? 'por ' + r.officer : '', fmtTime(r.ts)].filter(Boolean).join(' · '),
+      meta: [r.rkind || '', r.officer ? 'por ' + r.officer : '', fmtTime(r.ts)].filter(Boolean).join(' Â· '),
     });
   }
   if (p && p.notes) {
     out.push({
       ts: Number(p.ts) || 0,
       tone: 'note',
-      icon: '📝',
+      icon: 'ðŸ“',
       label: 'Nota',
       title: p.notes,
       meta: 'Registrada en la ficha de la persona',
@@ -1017,17 +1017,17 @@ function renderRecSearch() {
     const ants = quickAntecedents(p);
     const antHtml = ants.length
       ? ants.map((a) => `<span class="rec-ant-mini ${a.tone}"><b>${a.icon} ${esc(a.label)}</b> ${esc(a.title)}</span>`).join('')
-      : '<span class="rec-ant-none">✅ Sin antecedentes activos ni notas.</span>';
+      : '<span class="rec-ant-none">âœ… Sin antecedentes activos ni notas.</span>';
     cards.push(`<button class="rec-card" type="button" data-open="${esc(p.id)}" data-open-kind="person">
-      <span class="rec-card-title">👤 ${esc(p.name)}</span>
-      <span class="rec-card-meta">${p.dni ? '🪪 ' + esc(p.dni) : 'Sin DNI'}${p.dob ? ' · 🎂 ' + esc(p.dob) : ''}${p.address ? ' · 📍 ' + esc(p.address) : ''}</span>
+      <span class="rec-card-title">ðŸ‘¤ ${esc(p.name)}</span>
+      <span class="rec-card-meta">${p.dni ? 'ðŸªª ' + esc(p.dni) : 'Sin DNI'}${p.dob ? ' Â· ðŸŽ‚ ' + esc(p.dob) : ''}${p.address ? ' Â· ðŸ“ ' + esc(p.address) : ''}</span>
       <span class="rec-card-ants">${antHtml}</span>
     </button>`);
   }
   for (const v of vehicles) {
     cards.push(`<button class="rec-card" type="button" data-open="${esc(v.id)}" data-open-kind="vehicle">
-      <span class="rec-card-title">🚗 ${esc(v.plate)} ${v.status === 'Robado' ? '⚠️ ROBADO' : ''}</span>
-      <span class="rec-card-meta">${esc([v.model, v.color].filter(Boolean).join(' · ') || 'Sin datos')}${v.owner ? ' · Dueño: ' + esc(v.owner) : ''}</span>
+      <span class="rec-card-title">ðŸš— ${esc(v.plate)} ${v.status === 'Robado' ? 'âš ï¸ ROBADO' : ''}</span>
+      <span class="rec-card-meta">${esc([v.model, v.color].filter(Boolean).join(' Â· ') || 'Sin datos')}${v.owner ? ' Â· DueÃ±o: ' + esc(v.owner) : ''}</span>
     </button>`);
   }
   box.innerHTML = cards.join('');
@@ -1044,8 +1044,8 @@ function renderRecDetail() {
   if (!recDetail) { box.classList.add('hidden'); box.innerHTML = ''; return; }
   const { kind, id } = recDetail;
   let html = '';
-  const closeBtn = '<button class="btn btn-small" type="button" data-action="detail-close">✖ Cerrar ficha</button>';
-  const delBtn = (k) => `<button class="btn btn-small btn-danger" type="button" data-action="rec-delete" data-id="${esc(id)}">🗑 Eliminar</button>`;
+  const closeBtn = '<button class="btn btn-small" type="button" data-action="detail-close">âœ– Cerrar ficha</button>';
+  const delBtn = (k) => `<button class="btn btn-small btn-danger" type="button" data-action="rec-delete" data-id="${esc(id)}">ðŸ—‘ Eliminar</button>`;
 
   if (kind === 'person') {
     const p = db.persons.find((x) => x.id === id);
@@ -1063,21 +1063,21 @@ function renderRecDetail() {
         </div>`).join('')
       : '<div class="rec-line">Sin antecedentes registrados.</div>';
     html = `
-      <div class="panel-head"><h2>👤 ${esc(p.name)}</h2><div class="rec-actions">${closeBtn}${delBtn()}</div></div>
+      <div class="panel-head"><h2>ðŸ‘¤ ${esc(p.name)}</h2><div class="rec-actions">${closeBtn}${delBtn()}</div></div>
       <div class="rec-facts">
         <span><b>DNI:</b> <input class="rec-inline-input" data-action="dni-save" data-id="${esc(p.id)}" value="${esc(p.dni || '')}" placeholder="Sin DNI" spellcheck="false" /></span>
-        <span><b>Nacimiento:</b> ${esc(p.dob || '—')}</span>
-        <span><b>Sexo:</b> ${esc(p.sex || '—')}</span>
-        <span><b>Cabello / ojos:</b> ${esc((p.hair || '—') + ' / ' + (p.eyes || '—'))}</span>
-        <span><b>Altura / peso:</b> ${esc((p.heightCm ? p.heightCm + ' cm' : '—') + ' / ' + (p.weightKg ? p.weightKg + ' kg' : '—'))}</span>
-        <span><b>Dirección:</b> ${esc(address || '—')}</span>
-        ${(p.issueDate || p.expires) ? `<span><b>Emitido / vence:</b> ${esc((p.issueDate || '—') + ' / ' + (p.expires || '—'))}</span>` : ''}
-        <span><b>Roblox:</b> ${esc(p.robloxUsername || '—')}</span>
-        <span><b>Registrada:</b> ${p.ts ? fmtTime(p.ts) : '—'}</span>
+        <span><b>Nacimiento:</b> ${esc(p.dob || 'â€”')}</span>
+        <span><b>Sexo:</b> ${esc(p.sex || 'â€”')}</span>
+        <span><b>Cabello / ojos:</b> ${esc((p.hair || 'â€”') + ' / ' + (p.eyes || 'â€”'))}</span>
+        <span><b>Altura / peso:</b> ${esc((p.heightCm ? p.heightCm + ' cm' : 'â€”') + ' / ' + (p.weightKg ? p.weightKg + ' kg' : 'â€”'))}</span>
+        <span><b>DirecciÃ³n:</b> ${esc(address || 'â€”')}</span>
+        ${(p.issueDate || p.expires) ? `<span><b>Emitido / vence:</b> ${esc((p.issueDate || 'â€”') + ' / ' + (p.expires || 'â€”'))}</span>` : ''}
+        <span><b>Roblox:</b> ${esc(p.robloxUsername || 'â€”')}</span>
+        <span><b>Registrada:</b> ${p.ts ? fmtTime(p.ts) : 'â€”'}</span>
       </div>
-      ${recSection('🚗 Vehículos a su nombre', vehicles.map((v) => esc(v.plate) + (v.model ? ' · ' + esc(v.model) : '') + (v.status === 'Robado' ? ' <b style="color:#ef4444">⚠️ ROBADO</b>' : '')))}
+      ${recSection('ðŸš— VehÃ­culos a su nombre', vehicles.map((v) => esc(v.plate) + (v.model ? ' Â· ' + esc(v.model) : '') + (v.status === 'Robado' ? ' <b style="color:#ef4444">âš ï¸ ROBADO</b>' : '')))}
       <div class="rec-section rec-ants">
-        <h3>📋 Antecedentes (${antecedents.length})</h3>
+        <h3>ðŸ“‹ Antecedentes (${antecedents.length})</h3>
         ${antHtml}
       </div>`;
   } else if (kind === 'vehicle') {
@@ -1085,56 +1085,56 @@ function renderRecDetail() {
     if (!v) { recDetail = null; return renderRecDetail(); }
     const owner = db.persons.find((p) => sameName(p.name, v.owner));
     html = `
-      <div class="panel-head"><h2>🚗 ${esc(v.plate)} ${v.status === 'Robado' ? '⚠️ ROBADO' : ''}</h2><div class="rec-actions">${closeBtn}${delBtn()}</div></div>
+      <div class="panel-head"><h2>ðŸš— ${esc(v.plate)} ${v.status === 'Robado' ? 'âš ï¸ ROBADO' : ''}</h2><div class="rec-actions">${closeBtn}${delBtn()}</div></div>
       <div class="rec-facts">
-        <span><b>Marca/modelo:</b> ${esc(v.model || '—')}</span>
-        <span><b>Color:</b> ${esc(v.color || '—')}</span>
-        <span><b>Dueño:</b> ${v.owner ? esc(v.owner) + (owner ? ' <em>(en registros)</em>' : ' <em>(sin ficha)</em>') : '—'}</span>
+        <span><b>Marca/modelo:</b> ${esc(v.model || 'â€”')}</span>
+        <span><b>Color:</b> ${esc(v.color || 'â€”')}</span>
+        <span><b>DueÃ±o:</b> ${v.owner ? esc(v.owner) + (owner ? ' <em>(en registros)</em>' : ' <em>(sin ficha)</em>') : 'â€”'}</span>
         <span><b>Registrado:</b> ${fmtTime(v.ts)}</span>
       </div>
-      ${v.notes ? '<div class="muted small">📝 ' + esc(v.notes) + '</div>' : ''}
+      ${v.notes ? '<div class="muted small">ðŸ“ ' + esc(v.notes) + '</div>' : ''}
       <div class="rec-actions"><button class="btn btn-small ${v.status === 'Robado' ? 'btn-ok' : 'btn-danger'}" type="button" data-action="vehicle-stolen" data-id="${esc(v.id)}">
-        ${v.status === 'Robado' ? '✔ Marcar como normal' : '⚠️ Marcar como ROBADO'}
+        ${v.status === 'Robado' ? 'âœ” Marcar como normal' : 'âš ï¸ Marcar como ROBADO'}
       </button></div>`;
   } else if (kind === 'fine') {
     const f = db.fines.find((x) => x.id === id);
     if (!f) { recDetail = null; return renderRecDetail(); }
     html = `
-      <div class="panel-head"><h2>🧾 Multa #${esc(f.id)}</h2><div class="rec-actions">${closeBtn}${delBtn()}</div></div>
+      <div class="panel-head"><h2>ðŸ§¾ Multa #${esc(f.id)}</h2><div class="rec-actions">${closeBtn}${delBtn()}</div></div>
       <div class="rec-facts">
         <span><b>Persona:</b> ${esc(f.person)}</span>
         <span><b>Monto:</b> $${f.amount}</span>
         <span><b>Estado:</b> ${esc(f.status)}</span>
-        <span><b>Emitida:</b> ${fmtTime(f.ts)} por ${esc(f.officer || '—')}</span>
+        <span><b>Emitida:</b> ${fmtTime(f.ts)} por ${esc(f.officer || 'â€”')}</span>
       </div>
-      <div class="muted small">📝 ${esc(f.reason)}</div>
+      <div class="muted small">ðŸ“ ${esc(f.reason)}</div>
       <div class="rec-actions"><button class="btn btn-small ${f.status === 'pagada' ? '' : 'btn-ok'}" type="button" data-action="fine-toggle" data-id="${esc(f.id)}">
-        ${f.status === 'pagada' ? '↩️ Marcar como pendiente' : '✅ Marcar como PAGADA'}
+        ${f.status === 'pagada' ? 'â†©ï¸ Marcar como pendiente' : 'âœ… Marcar como PAGADA'}
       </button></div>`;
   } else if (kind === 'warrant') {
     const w = db.warrants.find((x) => x.id === id);
     if (!w) { recDetail = null; return renderRecDetail(); }
     html = `
-      <div class="panel-head"><h2>⚖️ Orden #${esc(w.id)}</h2><div class="rec-actions">${closeBtn}${delBtn()}</div></div>
+      <div class="panel-head"><h2>âš–ï¸ Orden #${esc(w.id)}</h2><div class="rec-actions">${closeBtn}${delBtn()}</div></div>
       <div class="rec-facts">
         <span><b>Persona:</b> ${esc(w.person)}</span>
         <span><b>Tipo:</b> ${esc(w.wkind)}</span>
         <span><b>Estado:</b> ${esc(w.status)}</span>
-        <span><b>Emitida:</b> ${fmtTime(w.ts)} por ${esc(w.officer || '—')}</span>
+        <span><b>Emitida:</b> ${fmtTime(w.ts)} por ${esc(w.officer || 'â€”')}</span>
       </div>
-      <div class="muted small">📝 ${esc(w.reason)}</div>
+      <div class="muted small">ðŸ“ ${esc(w.reason)}</div>
       <div class="rec-actions"><button class="btn btn-small ${w.status === 'cumplida' ? '' : 'btn-ok'}" type="button" data-action="warrant-toggle" data-id="${esc(w.id)}">
-        ${w.status === 'cumplida' ? '↩️ Reactivar orden' : '✅ Marcar como CUMPLIDA'}
+        ${w.status === 'cumplida' ? 'â†©ï¸ Reactivar orden' : 'âœ… Marcar como CUMPLIDA'}
       </button></div>`;
   } else if (kind === 'report') {
     const r = db.reports.find((x) => x.id === id);
     if (!r) { recDetail = null; return renderRecDetail(); }
     html = `
-      <div class="panel-head"><h2>📝 ${esc(r.title)}</h2><div class="rec-actions">${closeBtn}${delBtn()}</div></div>
+      <div class="panel-head"><h2>ðŸ“ ${esc(r.title)}</h2><div class="rec-actions">${closeBtn}${delBtn()}</div></div>
       <div class="rec-facts">
         <span><b>Tipo:</b> ${esc(r.rkind)}</span>
-        <span><b>Involucrados:</b> ${esc(r.involved || '—')}</span>
-        <span><b>Fecha:</b> ${fmtTime(r.ts)} por ${esc(r.officer || '—')}</span>
+        <span><b>Involucrados:</b> ${esc(r.involved || 'â€”')}</span>
+        <span><b>Fecha:</b> ${fmtTime(r.ts)} por ${esc(r.officer || 'â€”')}</span>
       </div>
       <div class="rec-narrative">${esc(r.body).replace(/\n/g, '<br>')}</div>`;
   }
@@ -1151,29 +1151,29 @@ function renderRecLists() {
     const active = ants.filter((a) => a.tone === 'bad' || a.tone === 'warn').length;
     return `
     <div class="rec-item" data-open="${esc(p.id)}" data-open-kind="person">
-      <div>👤 ${esc(p.name)}</div>
+      <div>ðŸ‘¤ ${esc(p.name)}</div>
       <div class="rec-item-row">
-        ${p.dni ? '<span class="tag">🪪 ' + esc(p.dni) + '</span>' : ''}
-        <span class="tag ${active ? 'tag-bad' : 'tag-ok'}">${active ? '⚠️ ' + active + ' antecedente(s)' : '✅ Sin antecedentes'}</span>
+        ${p.dni ? '<span class="tag">ðŸªª ' + esc(p.dni) + '</span>' : ''}
+        <span class="tag ${active ? 'tag-bad' : 'tag-ok'}">${active ? 'âš ï¸ ' + active + ' antecedente(s)' : 'âœ… Sin antecedentes'}</span>
       </div>
     </div>`;
   }).join('');
 
   const vehicleItems = db.vehicles.slice(0, 6).map((v) => `
     <div class="rec-item" data-open="${esc(v.id)}" data-open-kind="vehicle">
-      <div>🚗 ${esc(v.plate)}</div>
+      <div>ðŸš— ${esc(v.plate)}</div>
       <div class="rec-item-row">
         <span class="tag ${v.status === 'Robado' ? 'tag-bad' : 'tag-ok'}">${esc(v.status)}</span>
-        <button class="btn btn-small" type="button" data-action="vehicle-stolen" data-id="${esc(v.id)}">${v.status === 'Robado' ? '✔' : '⚠️'}</button>
+        <button class="btn btn-small" type="button" data-action="vehicle-stolen" data-id="${esc(v.id)}">${v.status === 'Robado' ? 'âœ”' : 'âš ï¸'}</button>
       </div>
     </div>`).join('');
 
   const fineItems = db.fines.slice(0, 6).map((f) => `
     <div class="rec-item" data-open="${esc(f.id)}" data-open-kind="fine">
-      <div>${esc(f.person)} · $${f.amount}</div>
+      <div>${esc(f.person)} Â· $${f.amount}</div>
       <div class="rec-item-row">
         <span class="tag ${f.status === 'pagada' ? 'tag-ok' : 'tag-warn'}">${esc(f.status)}</span>
-        <button class="btn btn-small" type="button" data-action="fine-toggle" data-id="${esc(f.id)}">${f.status === 'pagada' ? '↩️' : '✅'}</button>
+        <button class="btn btn-small" type="button" data-action="fine-toggle" data-id="${esc(f.id)}">${f.status === 'pagada' ? 'â†©ï¸' : 'âœ…'}</button>
       </div>
     </div>`).join('');
 
@@ -1181,14 +1181,14 @@ function renderRecLists() {
     <div class="rec-item" data-open="${esc(w.id)}" data-open-kind="warrant">
       <div>${esc(w.person)}</div>
       <div class="rec-item-row">
-        <span class="tag ${w.status === 'activa' ? 'tag-bad' : 'tag-ok'}">${esc(w.wkind)} · ${esc(w.status)}</span>
-        <button class="btn btn-small" type="button" data-action="warrant-toggle" data-id="${esc(w.id)}">${w.status === 'cumplida' ? '↩️' : '✅'}</button>
+        <span class="tag ${w.status === 'activa' ? 'tag-bad' : 'tag-ok'}">${esc(w.wkind)} Â· ${esc(w.status)}</span>
+        <button class="btn btn-small" type="button" data-action="warrant-toggle" data-id="${esc(w.id)}">${w.status === 'cumplida' ? 'â†©ï¸' : 'âœ…'}</button>
       </div>
     </div>`).join('');
 
   const reportItems = db.reports.slice(0, 6).map((r) => `
     <div class="rec-item" data-open="${esc(r.id)}" data-open-kind="report">
-      <div>📝 ${esc(r.title)}</div>
+      <div>ðŸ“ ${esc(r.title)}</div>
       <div class="rec-item-row"><span class="tag">${esc(r.rkind)}</span><span class="tag">${fmtTime(r.ts)}</span></div>
     </div>`).join('');
 
@@ -1196,14 +1196,16 @@ function renderRecLists() {
     `<div class="rec-col"><h3>${title}</h3>${items || '<div class="muted small">' + empty + '</div>'}</div>`;
 
   grid.innerHTML =
-    col('👤 Personas', personItems, 'Sin personas') +
-    col('🚗 Vehículos', vehicleItems, 'Sin vehículos') +
-    col('🧾 Multas', fineItems, 'Sin multas') +
-    col('⚖️ Órdenes', warrantItems, 'Sin órdenes') +
-    col('📝 Reportes', reportItems, 'Sin reportes');
+    col('ðŸ‘¤ Personas', personItems, 'Sin personas') +
+    col('ðŸš— VehÃ­culos', vehicleItems, 'Sin vehÃ­culos') +
+    col('ðŸ§¾ Multas', fineItems, 'Sin multas') +
+    col('âš–ï¸ Ã“rdenes', warrantItems, 'Sin Ã³rdenes') +
+    col('ðŸ“ Reportes', reportItems, 'Sin reportes');
 }
 
 function renderRegistros() {
+  const body = #rec-body;
+  if (!body) return;
   document.querySelectorAll('.rec-new-tab').forEach((b) => b.classList.toggle('active', b.dataset.rec === recTab));
   if (recFormRendered !== recTab) {
     const form = $('#rec-form');
@@ -1221,26 +1223,26 @@ function handleRecAction(action, id) {
     const f = db.fines.find((x) => x.id === id);
     if (!f) return;
     f.status = f.status === 'pagada' ? 'pendiente' : 'pagada';
-    addLog('🧾 Multa de $' + f.amount + ' a ' + f.person + ' → ' + f.status);
+    addLog('ðŸ§¾ Multa de $' + f.amount + ' a ' + f.person + ' â†’ ' + f.status);
     flash('Multa: ' + f.status);
   } else if (action === 'warrant-toggle') {
     const w = db.warrants.find((x) => x.id === id);
     if (!w) return;
     w.status = w.status === 'cumplida' ? 'activa' : 'cumplida';
-    addLog('⚖️ Orden contra ' + w.person + ' → ' + w.status);
+    addLog('âš–ï¸ Orden contra ' + w.person + ' â†’ ' + w.status);
     flash('Orden: ' + w.status);
   } else if (action === 'vehicle-stolen') {
     const v = db.vehicles.find((x) => x.id === id);
     if (!v) return;
     v.status = v.status === 'Robado' ? 'Normal' : 'Robado';
-    addLog('🚗 Vehículo ' + v.plate + ' → ' + (v.status === 'Robado' ? '⚠️ ROBADO' : 'normal'));
+    addLog('ðŸš— VehÃ­culo ' + v.plate + ' â†’ ' + (v.status === 'Robado' ? 'âš ï¸ ROBADO' : 'normal'));
     flash(v.plate + ': ' + v.status);
   } else if (action === 'rec-delete') {
     const arr = recDetail ? { person: db.persons, vehicle: db.vehicles, fine: db.fines, warrant: db.warrants, report: db.reports }[recDetail.kind] : null;
     const i = arr ? arr.findIndex((x) => x.id === id) : -1;
     if (i >= 0) {
       arr.splice(i, 1);
-      addLog('🗑 Registro eliminado (' + id + ')');
+      addLog('ðŸ—‘ Registro eliminado (' + id + ')');
       flash('Registro eliminado');
       recDetail = null;
     }
@@ -1289,7 +1291,7 @@ function wireRegistros() {
       const p2 = db.persons.find((x) => x.id === dniInp.dataset.id);
       if (p2) {
         p2.dni = dniInp.value.trim();
-        addLog('🪪 DNI de ' + p2.name + ' → ' + (p2.dni || '(vacío)'));
+        addLog('ðŸªª DNI de ' + p2.name + ' â†’ ' + (p2.dni || '(vacÃ­o)'));
         saveDb();
         renderRecLists();
         flash(p2.name + ': DNI guardado');
@@ -1372,7 +1374,7 @@ function wireForms() {
       createdAt: Date.now(),
     };
     db.calls.push(call);
-    addLog(`Nueva llamada #${call.id} (${(CALL_TYPES[call.type] || CALL_TYPES.OTHER).label} · ${call.location})`);
+    addLog(`Nueva llamada #${call.id} (${(CALL_TYPES[call.type] || CALL_TYPES.OTHER).label} Â· ${call.location})`);
     saveDb();
     e.target.reset();
     renderAll();
@@ -1386,7 +1388,7 @@ function wireForms() {
     if (!name) return;
     const actual = myUnit();
     if (actual && !isStaffRole()) {
-      flash('⚠️ Ya estás en la unidad ' + actual.name + '. Salí de ella para crear otra.');
+      flash('âš ï¸ Ya estÃ¡s en la unidad ' + actual.name + '. SalÃ­ de ella para crear otra.');
       return;
     }
     const operator = $('#unit-operator').value.trim() || currentOfficerName();
@@ -1446,10 +1448,10 @@ function wireForms() {
   // ---- Borrar historial (solo el Propietario) ----
   $('#log-clear').addEventListener('click', () => {
     if (currentRole !== 'Propietario') {
-      flash('⛔ Solo el Propietario puede borrar el historial.');
+      flash('â›” Solo el Propietario puede borrar el historial.');
       return;
     }
-    if (!confirm('¿Borrar todo el historial?')) return;
+    if (!confirm('Â¿Borrar todo el historial?')) return;
     db.log = [];
     saveDb();
     renderAll();
@@ -1457,7 +1459,7 @@ function wireForms() {
 }
 
 // ============================================================
-// 12. Pestañas y reloj
+// 12. PestaÃ±as y reloj
 // ============================================================
 
 function wireTabs() {
@@ -1469,7 +1471,7 @@ function wireTabs() {
         sec.classList.toggle('active', sec.id === 'tab-' + btn.dataset.tab);
       });
       if (btn.dataset.tab === 'audio') populateAudioDevices();
-      else stopMicTest(); // si estabas probando el micrófono, se cierra al salir de la pestaña
+      else stopMicTest(); // si estabas probando el micrÃ³fono, se cierra al salir de la pestaÃ±a
       mapOpen(btn.dataset.tab === 'mapa');
     });
   });
@@ -1522,7 +1524,7 @@ function loadRadioPrefs() {
 
 function setRadioStatus(conectado, detail) {
   const pill = $('#radio-status');
-  pill.textContent = 'Radio: ' + (conectado ? 'conectado' : 'desconectado') + (detail ? ' · ' + detail : '');
+  pill.textContent = 'Radio: ' + (conectado ? 'conectado' : 'desconectado') + (detail ? ' Â· ' + detail : '');
   pill.className = 'pill ' + (conectado ? 'pill-on' : 'pill-off');
 }
 
@@ -1536,7 +1538,7 @@ function showRadioError(msg) {
 
 function setPttIndicator(on) {
   const el = $('#ptt-indicator');
-  el.textContent = on ? '🔴 TRANSMITIENDO…' : '🎙 Micrófono cerrado';
+  el.textContent = on ? 'ðŸ”´ TRANSMITIENDOâ€¦' : 'ðŸŽ™ MicrÃ³fono cerrado';
   el.classList.toggle('on', !!on);
   $('#ptt-button').classList.toggle('transmitting', !!on);
 }
@@ -1547,7 +1549,7 @@ function setBroadcastEnabled(on) {
   if (!btn) return;
   btn.disabled = !on;
   if (!on) setBroadcastUi(false);
-  if (!on) setBroadcastStatus('Entrá a un canal para usar el altavoz general.', false);
+  if (!on) setBroadcastStatus('EntrÃ¡ a un canal para usar el altavoz general.', false);
 }
 
 function setBroadcastStatus(text, live) {
@@ -1561,9 +1563,9 @@ function setBroadcastUi(on) {
   const btn = $('#broadcast-button');
   if (btn) {
     btn.classList.toggle('transmitting', !!on);
-    btn.textContent = on ? '🔴 HABLANDO A TODOS…' : '📢 Hablar a TODOS los canales';
+    btn.textContent = on ? 'ðŸ”´ HABLANDO A TODOSâ€¦' : 'ðŸ“¢ Hablar a TODOS los canales';
   }
-  setBroadcastStatus(on ? '🔴 Tu voz se está escuchando en todos los canales.' : '', !!on);
+  setBroadcastStatus(on ? 'ðŸ”´ Tu voz se estÃ¡ escuchando en todos los canales.' : '', !!on);
 }
 
 function canJoinChannel(ch) {
@@ -1572,7 +1574,7 @@ function canJoinChannel(ch) {
     return { ok: false, why: `Canal exclusivo de ${deptInfo(ch.department).short}. No perteneces a ese departamento.` };
   }
   if (ch.private && !ch.iAmMember && !staff) {
-    return { ok: false, why: 'Canal privado: necesitas una invitación.' };
+    return { ok: false, why: 'Canal privado: necesitas una invitaciÃ³n.' };
   }
   return { ok: true };
 }
@@ -1589,14 +1591,14 @@ function channelRowHtml(ch, current) {
   const inChannel = name === current && Radio.state.channel;
   const count = inChannel
     ? Radio.state.members.size + 1
-    : (ch.private && ch.memberCount ? `👥${ch.memberCount}` : '');
+    : (ch.private && ch.memberCount ? `ðŸ‘¥${ch.memberCount}` : '');
   const badge = ch.department ? deptBadgeHtml(ch.department) : '';
-  const icon = ch.private ? '🔒' : '#';
+  const icon = ch.private ? 'ðŸ”’' : '#';
   const special = ch.private || ch.department ? ' special' : '';
   const actions = ch.canManage
     ? `<span class="channel-actions">
-         ${ch.private ? `<button class="ch-act" data-invite="${esc(name)}" title="Invitar personas">＋</button>` : ''}
-         <button class="ch-act" data-del="${esc(name)}" title="Eliminar canal">🗑</button>
+         ${ch.private ? `<button class="ch-act" data-invite="${esc(name)}" title="Invitar personas">ï¼‹</button>` : ''}
+         <button class="ch-act" data-del="${esc(name)}" title="Eliminar canal">ðŸ—‘</button>
        </span>`
     : '';
   return `<div class="channel-row">
@@ -1606,7 +1608,7 @@ function channelRowHtml(ch, current) {
   </div>`;
 }
 
-// Lista de canales agrupada en secciones plegables (estilo categorías de Discord)
+// Lista de canales agrupada en secciones plegables (estilo categorÃ­as de Discord)
 function renderChannels(channels, current) {
   const box = $('#channel-list');
   const list = channels || [];
@@ -1622,8 +1624,8 @@ function renderChannels(channels, current) {
   let html = '';
   for (const [cat, chs] of grupos) {
     const colapsada = catsColapsadas.has(cat);
-    html += `<button class="ch-cat ${colapsada ? 'collapsed' : ''}" data-cat="${esc(cat)}" type="button" title="${colapsada ? 'Mostrar' : 'Ocultar'} sección ${esc(cat)}">
-      <span class="ch-cat-arrow">▾</span><span class="ch-cat-name">${esc(cat)}</span>
+    html += `<button class="ch-cat ${colapsada ? 'collapsed' : ''}" data-cat="${esc(cat)}" type="button" title="${colapsada ? 'Mostrar' : 'Ocultar'} secciÃ³n ${esc(cat)}">
+      <span class="ch-cat-arrow">â–¾</span><span class="ch-cat-name">${esc(cat)}</span>
       <span class="ch-cat-count">${chs.length}</span>
     </button>`;
     if (!colapsada) {
@@ -1653,7 +1655,7 @@ function pickedNames(containerSel) {
     .map((i) => i.value);
 }
 
-// Si llega o se va gente mientras hay una lista de invitación abierta, la refrescamos
+// Si llega o se va gente mientras hay una lista de invitaciÃ³n abierta, la refrescamos
 function refreshInvitePickers() {
   if (!$('#channel-invite-box').classList.contains('hidden')) {
     const ch = (Radio.state.channels || []).find((c) => c.name === $('#channel-invite-name').textContent);
@@ -1669,7 +1671,7 @@ function membersWithSelf() {
   if (Radio.state.channel && Radio.state.name) {
     list.unshift({
       id: -1,
-      name: Radio.state.name + ' (tú)',
+      name: Radio.state.name + ' (tÃº)',
       department: Radio.state.department,
       talking: Radio.state.pttActive,
     });
@@ -1680,7 +1682,7 @@ function membersWithSelf() {
 function renderMembers(list) {
   const ul = $('#member-list');
   if (!list || !list.length) {
-    ul.innerHTML = '<li class="muted">Sin conexión</li>';
+    ul.innerHTML = '<li class="muted">Sin conexiÃ³n</li>';
     return;
   }
   ul.innerHTML = list.map((m) => `<li>
@@ -1691,13 +1693,13 @@ function renderMembers(list) {
     </li>`).join('');
 }
 
-// Estado del audio: directo (WebRTC P2P) o relay automático (por el servidor).
+// Estado del audio: directo (WebRTC P2P) o relay automÃ¡tico (por el servidor).
 function renderAudioMode() {
   const st = Radio.state;
   const peers = [...st.peers.entries()].map(([id, entry]) => ({
     id,
     pc: entry.pc,
-    name: (st.members.get(id) || {}).name || 'Compañero',
+    name: (st.members.get(id) || {}).name || 'CompaÃ±ero',
   }));
   const connected = peers.filter((p) => p.pc.connectionState === 'connected').length;
   const failed = peers.some((p) => p.pc.connectionState === 'failed' || p.pc.iceConnectionState === 'failed');
@@ -1714,23 +1716,23 @@ function renderAudioMode() {
     let host = '';
     try { host = st.serverUrl ? new URL(st.serverUrl).host : ''; } catch { host = st.serverUrl || ''; }
     rbServer.textContent = st.connected
-      ? `Conectado a ${host || 'servidor'} · ${st.name || 'sin nombre'}`
+      ? `Conectado a ${host || 'servidor'} Â· ${st.name || 'sin nombre'}`
       : 'Radio desconectado';
   }
-  if (rbPing) rbPing.textContent = st.ping == null ? '— ms' : st.ping + ' ms';
+  if (rbPing) rbPing.textContent = st.ping == null ? 'â€” ms' : st.ping + ' ms';
   if (rbUsers) {
     rbUsers.textContent = st.connected
-      ? (st.userlist.length ? st.userlist.length + ' en línea' : st.members.size + ' en canal')
-      : '0 en línea';
+      ? (st.userlist.length ? st.userlist.length + ' en lÃ­nea' : st.members.size + ' en canal')
+      : '0 en lÃ­nea';
   }
   if (rbMode) {
     rbMode.className = 'pill';
-    if (!st.connected) { rbMode.classList.add('pill-off'); rbMode.textContent = '⚪ Desconectado'; }
-    else if (st.relay) { rbMode.classList.add('relay'); rbMode.textContent = '🔁 Relay'; }
-    else if (peers.length && failed) { rbMode.classList.add('bad'); rbMode.textContent = '⚠️ Directa con problemas'; }
-    else if (peers.length && connected === peers.length) { rbMode.classList.add('ok'); rbMode.textContent = '🎧 Directa'; }
-    else if (peers.length) { rbMode.classList.add('relay'); rbMode.textContent = '⏳ Conectando'; }
-    else { rbMode.classList.add('pill-off'); rbMode.textContent = st.channel ? '🎧 Directa lista' : '⚪ Sin canal'; }
+    if (!st.connected) { rbMode.classList.add('pill-off'); rbMode.textContent = 'âšª Desconectado'; }
+    else if (st.relay) { rbMode.classList.add('relay'); rbMode.textContent = 'ðŸ” Relay'; }
+    else if (peers.length && failed) { rbMode.classList.add('bad'); rbMode.textContent = 'âš ï¸ Directa con problemas'; }
+    else if (peers.length && connected === peers.length) { rbMode.classList.add('ok'); rbMode.textContent = 'ðŸŽ§ Directa'; }
+    else if (peers.length) { rbMode.classList.add('relay'); rbMode.textContent = 'â³ Conectando'; }
+    else { rbMode.classList.add('pill-off'); rbMode.textContent = st.channel ? 'ðŸŽ§ Directa lista' : 'âšª Sin canal'; }
   }
 
   // ---- Panel "En el canal" ----
@@ -1741,82 +1743,82 @@ function renderAudioMode() {
       box.textContent = 'Radio desconectado.';
     } else if (!st.channel) {
       box.classList.add('warn');
-      box.textContent = '⚠️ Entrá a un canal para hablar.';
+      box.textContent = 'âš ï¸ EntrÃ¡ a un canal para hablar.';
     } else if (st.relay) {
       box.classList.add('ok');
-      box.textContent = '🔁 Relay automático: el audio viaja por el servidor.';
+      box.textContent = 'ðŸ” Relay automÃ¡tico: el audio viaja por el servidor.';
     } else if (!peers.length) {
-      box.textContent = 'Esperando compañeros en el canal.';
+      box.textContent = 'Esperando compaÃ±eros en el canal.';
     } else if (failed) {
       box.classList.add('bad');
-      box.textContent = '📡 Reintentando audio directo…';
+      box.textContent = 'ðŸ“¡ Reintentando audio directoâ€¦';
     } else if (connected === peers.length) {
       box.classList.add('ok');
-      box.textContent = `🎧 Conexión directa (P2P) · ${connected}/${peers.length}`;
+      box.textContent = `ðŸŽ§ ConexiÃ³n directa (P2P) Â· ${connected}/${peers.length}`;
     } else {
       box.classList.add('warn');
-      box.textContent = `⏳ Conectando audio directo… ${connected}/${peers.length}`;
+      box.textContent = `â³ Conectando audio directoâ€¦ ${connected}/${peers.length}`;
     }
-    // Detalle por compañero
+    // Detalle por compaÃ±ero
     if (st.channel && peers.length) {
       const rows = peers.map((p) => {
         const cs = p.pc.connectionState;
         const cls = st.relay ? 'relay' : (cs === 'connected' ? 'ok' : cs === 'failed' ? 'bad' : 'warn');
-        const label = st.relay ? 'relay' : (cs === 'connected' ? 'directa' : cs === 'failed' ? 'falló' : 'conectando');
-        return `<div class="audio-peer ${cls}"><span class="dot"></span><span>${esc(p.name)} · ${label}</span></div>`;
+        const label = st.relay ? 'relay' : (cs === 'connected' ? 'directa' : cs === 'failed' ? 'fallÃ³' : 'conectando');
+        return `<div class="audio-peer ${cls}"><span class="dot"></span><span>${esc(p.name)} Â· ${label}</span></div>`;
       }).join('');
       box.innerHTML += '<div style="margin-top:4px">' + rows + '</div>';
     }
   }
 
-  // ---- Panel de la pestaña Audio ----
+  // ---- Panel de la pestaÃ±a Audio ----
   const linkStatus = $('#audio-link-status');
   if (linkStatus) {
     linkStatus.className = 'radio-audio-mode muted small';
     if (!st.connected) {
       linkStatus.textContent = 'Radio desconectado.';
     } else if (!st.channel) {
-      linkStatus.textContent = 'Entrá a un canal para conectar el audio.';
+      linkStatus.textContent = 'EntrÃ¡ a un canal para conectar el audio.';
     } else if (st.relay) {
       linkStatus.classList.add('ok');
-      linkStatus.textContent = '🔁 Relay activo (compatibilidad automática).';
+      linkStatus.textContent = 'ðŸ” Relay activo (compatibilidad automÃ¡tica).';
     } else if (!peers.length) {
-      linkStatus.textContent = 'Sin compañeros en el canal.';
+      linkStatus.textContent = 'Sin compaÃ±eros en el canal.';
     } else if (connected === peers.length) {
       linkStatus.classList.add('ok');
-      linkStatus.textContent = `🎧 Conexión directa con ${connected} compañero(s).`;
+      linkStatus.textContent = `ðŸŽ§ ConexiÃ³n directa con ${connected} compaÃ±ero(s).`;
     } else {
       linkStatus.classList.add('warn');
-      linkStatus.textContent = `⏳ Conectando… ${connected}/${peers.length}`;
+      linkStatus.textContent = `â³ Conectandoâ€¦ ${connected}/${peers.length}`;
     }
   }
   const note = $('#audio-relay-note');
   if (note) note.textContent = st.relay ? (st.relayReason || 'El audio va por el servidor.') : '';
 }
 
-// ---- Caja del propietario (crear contraseña / iniciar sesión) ----
+// ---- Caja del propietario (crear contraseÃ±a / iniciar sesiÃ³n) ----
 function renderOwnerBox() {
   const st = Radio.state;
   const box = $('#owner-box');
   if (!st.connected) {
-    box.innerHTML = '<div class="muted small">Conéctate al radio para administrar.</div>';
+    box.innerHTML = '<div class="muted small">ConÃ©ctate al radio para administrar.</div>';
     return;
   }
   if (st.isOwner) {
     box.innerHTML = `
-      <div class="owner-line">👑 Eres el propietario${st.ownerName ? ' (' + esc(st.ownerName) + ')' : ''}.</div>
-      <div class="muted small">Asigná roles en el panel "Administración de roles".</div>
-      <button id="owner-logout" class="btn full">Cerrar sesión de propietario</button>`;
+      <div class="owner-line">ðŸ‘‘ Eres el propietario${st.ownerName ? ' (' + esc(st.ownerName) + ')' : ''}.</div>
+      <div class="muted small">AsignÃ¡ roles en el panel "AdministraciÃ³n de roles".</div>
+      <button id="owner-logout" class="btn full">Cerrar sesiÃ³n de propietario</button>`;
   } else if (!st.ownerExists) {
     box.innerHTML = `
-      <div class="muted small">Este servidor todavía no tiene propietario. Creá tu contraseña (solo la sabrás vos):</div>
-      <input id="owner-pass" type="password" placeholder="Contraseña de propietario" />
-      <button id="owner-btn" class="btn btn-primary full">👑 Crear propietario</button>`;
+      <div class="muted small">Este servidor todavÃ­a no tiene propietario. CreÃ¡ tu contraseÃ±a (solo la sabrÃ¡s vos):</div>
+      <input id="owner-pass" type="password" placeholder="ContraseÃ±a de propietario" />
+      <button id="owner-btn" class="btn btn-primary full">ðŸ‘‘ Crear propietario</button>`;
   } else {
     box.innerHTML = `
-      <div class="muted small">Servidor con propietario${st.ownerName ? ' (' + esc(st.ownerName) + ')' : ''}. Entrá con tu contraseña:</div>
-      <input id="owner-pass" type="password" placeholder="Contraseña de propietario" />
-      <button id="owner-btn" class="btn full">Iniciar sesión</button>`;
+      <div class="muted small">Servidor con propietario${st.ownerName ? ' (' + esc(st.ownerName) + ')' : ''}. EntrÃ¡ con tu contraseÃ±a:</div>
+      <input id="owner-pass" type="password" placeholder="ContraseÃ±a de propietario" />
+      <button id="owner-btn" class="btn full">Iniciar sesiÃ³n</button>`;
   }
 
   const passInput = box.querySelector('#owner-pass');
@@ -1829,7 +1831,7 @@ function renderOwnerBox() {
       setOwnerPass('');
       pendingOwnerPass = '';
       Radio.ownerLogout();
-      flash('Sesión de propietario cerrada');
+      flash('SesiÃ³n de propietario cerrada');
     });
   }
   const btn = box.querySelector('#owner-btn');
@@ -1839,14 +1841,14 @@ function renderOwnerBox() {
 function ownerBoxAction() {
   const input = $('#owner-pass');
   const pass = input ? input.value.trim() : '';
-  if (pass.length < 4) { showRadioError('La contraseña debe tener al menos 4 caracteres.'); return; }
+  if (pass.length < 4) { showRadioError('La contraseÃ±a debe tener al menos 4 caracteres.'); return; }
   pendingOwnerPass = pass;
   if (Radio.state.ownerExists) Radio.ownerLogin(pass);
   else Radio.ownerSetup(pass);
-  flash('Comprobando contraseña…');
+  flash('Comprobando contraseÃ±aâ€¦');
 }
 
-// ---- Panel de administración de roles (solo propietario) ----
+// ---- Panel de administraciÃ³n de roles (solo propietario) ----
 function renderAdminPanel() {
   const panel = $('#admin-panel');
   if (!Radio.state.isOwner) { panel.classList.add('hidden'); return; }
@@ -1855,7 +1857,7 @@ function renderAdminPanel() {
   const users = (Radio.state.userlist || []).filter((u) => u.role !== 'Propietario');
   const box = $('#admin-users');
   if (!users.length) {
-    box.innerHTML = '<div class="muted small">Sin nadie más conectado.</div>';
+    box.innerHTML = '<div class="muted small">Sin nadie mÃ¡s conectado.</div>';
     return;
   }
   box.innerHTML = users.map((u) => `<div class="admin-row">
@@ -1863,7 +1865,7 @@ function renderAdminPanel() {
       <select data-admin-select="${esc(u.name)}">
         ${ROLES_ASSIGNABLE.map((r) => `<option value="${r}" ${(u.role || 'Miembro') === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}
       </select>
-      <button class="ch-act" data-admin-apply="${esc(u.name)}" title="Aplicar rol">✔</button>
+      <button class="ch-act" data-admin-apply="${esc(u.name)}" title="Aplicar rol">âœ”</button>
     </div>`).join('');
 }
 
@@ -1889,7 +1891,7 @@ function onRadioEvent(event, payload) {
       ownerAutoTried = false;
       updateLinkVisibility();
       flash('Conectado al servidor de radio');
-      // El propietario de esta PC recupera su rango solo (la contraseña está guardada)
+      // El propietario de esta PC recupera su rango solo (la contraseÃ±a estÃ¡ guardada)
       setTimeout(() => {
         if (Radio.state.connected && !Radio.state.isOwner && getOwnerPass()) {
           Radio.ownerLogin(getOwnerPass());
@@ -1923,7 +1925,7 @@ function onRadioEvent(event, payload) {
       $('#radio-leave').classList.remove('hidden');
       setBroadcastEnabled(true);
       flash('Entraste al canal "' + payload + '"');
-      populateAudioDevices(); // con el micrófono ya autorizado, aparecen los nombres reales de los dispositivos
+      populateAudioDevices(); // con el micrÃ³fono ya autorizado, aparecen los nombres reales de los dispositivos
       break;
 
     case 'left':
@@ -1943,8 +1945,8 @@ function onRadioEvent(event, payload) {
       break;
 
     case 'owner':
-      // Si el servidor de la nube se reinició de cero y "olvidó" al propietario,
-      // esta PC (la única con la contraseña guardada) lo vuelve a crear sola.
+      // Si el servidor de la nube se reiniciÃ³ de cero y "olvidÃ³" al propietario,
+      // esta PC (la Ãºnica con la contraseÃ±a guardada) lo vuelve a crear sola.
       if (!payload.owner && !payload.ownerExists && getOwnerPass() && !ownerAutoTried) {
         ownerAutoTried = true;
         Radio.ownerSetup(getOwnerPass());
@@ -1952,7 +1954,7 @@ function onRadioEvent(event, payload) {
       if (payload.owner && payload.assignments) {
         try { localStorage.setItem(ROLES_CACHE_KEY, JSON.stringify(payload.assignments)); } catch {}
       }
-      // La contraseña se recuerda solo si el servidor la aceptó
+      // La contraseÃ±a se recuerda solo si el servidor la aceptÃ³
       if (payload.owner && pendingOwnerPass && !getOwnerPass()) {
         setOwnerPass(pendingOwnerPass);
         pendingOwnerPass = '';
@@ -1967,7 +1969,7 @@ function onRadioEvent(event, payload) {
         try { cached = JSON.parse(localStorage.getItem(ROLES_CACHE_KEY) || 'null'); } catch {}
         if (cached && Object.keys(cached).length) {
           Radio.restoreRoles(cached);
-          flash('Restaurando roles guardados…');
+          flash('Restaurando roles guardadosâ€¦');
         }
       }
       break;
@@ -2006,13 +2008,13 @@ function onRadioEvent(event, payload) {
 
     case 'ptt':
       setPttIndicator(payload);
-      playPttSound(); // clic de radio al abrir y al cerrar el micrófono
+      playPttSound(); // clic de radio al abrir y al cerrar el micrÃ³fono
       renderMembers(membersWithSelf());
       break;
 
     case 'ptt-blocked':
       // PTT pulsado sin estar en un canal: avisamos para que no parezca roto.
-      showRadioError('Entrá a un canal para hablar.');
+      showRadioError('EntrÃ¡ a un canal para hablar.');
       break;
 
     case 'broadcast':
@@ -2021,7 +2023,7 @@ function onRadioEvent(event, payload) {
 
     case 'broadcast-in':
       if (payload && payload.talking) {
-        setBroadcastStatus('📢 ' + (payload.name || 'Alguien') + ' está hablando a todos los canales…', true);
+        setBroadcastStatus('ðŸ“¢ ' + (payload.name || 'Alguien') + ' estÃ¡ hablando a todos los canalesâ€¦', true);
         playPttSound();
       } else {
         setBroadcastStatus('', false);
@@ -2030,10 +2032,10 @@ function onRadioEvent(event, payload) {
 
     case 'relay':
       if (payload && payload.enabled) {
-        flash('🔁 Relay automático activado (el audio va por el servidor)');
+        flash('ðŸ” Relay automÃ¡tico activado (el audio va por el servidor)');
       } else if (payload && payload.enabled === false) {
-        if (/micr[oó]fono/i.test(payload.reason || '')) flash('⚠️ No se pudo abrir el micrófono para el relay.');
-        else flash('🎧 Conexión directa restablecida');
+        if (/micr[oÃ³]fono/i.test(payload.reason || '')) flash('âš ï¸ No se pudo abrir el micrÃ³fono para el relay.');
+        else flash('ðŸŽ§ ConexiÃ³n directa restablecida');
       }
       renderAudioMode();
       break;
@@ -2051,7 +2053,7 @@ function onRadioEvent(event, payload) {
       break;
   }
 
-  // La radio flotante (overlay) se mantiene al día con cada evento
+  // La radio flotante (overlay) se mantiene al dÃ­a con cada evento
   overlaySync();
   renderAudioMode();
 }
@@ -2060,10 +2062,10 @@ function onRadioEvent(event, payload) {
 // 14b. Radio flotante sobre el juego (overlay)
 // ============================================================
 // Manda el estado de la radio a la ventanita siempre-encima. Se llama con
-// cada evento de la radio; si nada cambió, no manda nada.
+// cada evento de la radio; si nada cambiÃ³, no manda nada.
 let overlayLastKey = '';
 
-// Último pánico activo (para mostrarlo en la radio flotante)
+// Ãšltimo pÃ¡nico activo (para mostrarlo en la radio flotante)
 let panicState = null;
 
 function overlaySync() {
@@ -2091,6 +2093,7 @@ function overlaySync() {
     talker: talker ? talker.name : '',
     talkerDept: talker ? (talker.department || '') : '',
     count: members.filter((m) => m.id !== st.myId).length,
+    membersList: members.map((m) => ({ name: m.name || '', department: m.department || '', role: m.role || '', talking: !!m.talking })),
     unit: unit ? unit.name : '',
     unitStatus,
     channels: (st.channels || [])
@@ -2111,18 +2114,18 @@ function wireOverlay() {
   if (!btn) return;
   btn.addEventListener('click', async () => {
     if (!window.cadNative || !window.cadNative.overlayToggle) {
-      flash('⚠️ Esta versión de la app no incluye la radio flotante. Actualizá el .exe.');
+      flash('âš ï¸ Esta versiÃ³n de la app no incluye la radio flotante. ActualizÃ¡ el .exe.');
       return;
     }
     const r = await window.cadNative.overlayToggle();
     if (r && r.ok) {
       btn.classList.toggle('btn-primary', !!r.visible);
-      flash(r.visible ? '🖥️ Radio flotante activada (queda encima del juego)' : '🖥️ Radio flotante oculta');
+      flash(r.visible ? 'ðŸ–¥ï¸ Radio flotante activada (queda encima del juego)' : 'ðŸ–¥ï¸ Radio flotante oculta');
       overlaySync();
     }
   });
 
-  // Pánico desde la radio flotante: mismo aviso, sonido y llamada que F8
+  // PÃ¡nico desde la radio flotante: mismo aviso, sonido y llamada que F8
   if (window.cadNative && cadNative.onOverlayPanic) {
     cadNative.onOverlayPanic((d) => {
       dispararPanico(d && typeof d.location === 'string' ? d.location : '');
@@ -2134,16 +2137,16 @@ function wireOverlay() {
     });
   }
 
-  // Cambiar de canal desde la pestaña "Canales" de la radio flotante
+  // Cambiar de canal desde la pestaÃ±a "Canales" de la radio flotante
   if (window.cadNative && cadNative.onOverlayChannel) {
     cadNative.onOverlayChannel(async (d) => {
       const name = d && typeof d.name === 'string' ? d.name : '';
       if (!name) return;
-      if (!Radio.state.connected) { flash('⚠️ Conectate a la radio primero.'); return; }
+      if (!Radio.state.connected) { flash('âš ï¸ Conectate a la radio primero.'); return; }
       const ch = (Radio.state.channels || []).find((c) => c.name === name);
       if (ch) {
         const check = canJoinChannel(ch);
-        if (!check.ok) { flash('⛔ ' + check.why); return; }
+        if (!check.ok) { flash('â›” ' + check.why); return; }
       }
       await Radio.joinChannel(name);
     });
@@ -2151,7 +2154,7 @@ function wireOverlay() {
 }
 
 function wireRadio() {
-  // Enlace público del 911 para civiles (se calcula según el servidor de radio)
+  // Enlace pÃºblico del 911 para civiles (se calcula segÃºn el servidor de radio)
   $('#radio-server').addEventListener('input', updateCivilUrl);
   updateCivilUrl();
 
@@ -2168,7 +2171,7 @@ function wireRadio() {
 
     const btn = $('#radio-connect');
     btn.disabled = true;
-    btn.textContent = 'Conectando…';
+    btn.textContent = 'Conectandoâ€¦';
     const ok = await Radio.connect(url, name, dept, getOwnerPass());
     btn.disabled = false;
     if (!ok) {
@@ -2185,7 +2188,7 @@ function wireRadio() {
     if (e) e.preventDefault();
     if (!bcastBtn || bcastBtn.disabled || bcastHeld) return;
     if (!Radio.state.connected || !Radio.state.channel) {
-      showRadioError('Entrá a un canal para hablar a todos.');
+      showRadioError('EntrÃ¡ a un canal para hablar a todos.');
       return;
     }
     bcastHeld = true;
@@ -2234,17 +2237,17 @@ function wireRadio() {
     }
     const act = e.target.closest('.ch-act');
     if (act) {
-      if (!Radio.state.connected) { showRadioError('Primero conéctate al servidor de radio.'); return; }
+      if (!Radio.state.connected) { showRadioError('Primero conÃ©ctate al servidor de radio.'); return; }
       if (act.dataset.invite) { openInviteBox(act.dataset.invite); return; }
       if (act.dataset.del) {
         const name = act.dataset.del;
-        if (confirm(`¿Eliminar el canal "${name}"?`)) Radio.deleteChannel(name);
+        if (confirm(`Â¿Eliminar el canal "${name}"?`)) Radio.deleteChannel(name);
         return;
       }
     }
     const btn = e.target.closest('.channel');
     if (!btn) return;
-    if (!Radio.state.connected) { showRadioError('Primero conéctate al servidor de radio.'); return; }
+    if (!Radio.state.connected) { showRadioError('Primero conÃ©ctate al servidor de radio.'); return; }
     const name = btn.dataset.channel;
     const ch = (Radio.state.channels || []).find((c) => c.name === name);
     if (ch) {
@@ -2258,13 +2261,13 @@ function wireRadio() {
 
   // ---- Crear canal ----
   const openCreateForm = () => {
-    if (!Radio.state.connected) { showRadioError('Primero conéctate al servidor de radio.'); return; }
+    if (!Radio.state.connected) { showRadioError('Primero conÃ©ctate al servidor de radio.'); return; }
     $('#channel-invite-box').classList.add('hidden');
     const form = $('#channel-form');
     form.classList.remove('hidden');
     $('#channel-name').value = '';
 
-    // Secciones sugeridas (estilo categorías de Discord): las básicas + las que ya existen
+    // Secciones sugeridas (estilo categorÃ­as de Discord): las bÃ¡sicas + las que ya existen
     const base = ['General', 'Departamentos', 'Operaciones', 'Privados', 'Comando'];
     const cats = [...new Set([...base, ...(Radio.state.channels || []).map((c) => c.category || 'General')])];
     $('#channel-cat-list').innerHTML = cats.map((c) => `<option value="${esc(c)}"></option>`).join('');
@@ -2299,7 +2302,7 @@ function wireRadio() {
 
   $('#channel-create-ok').addEventListener('click', () => {
     const name = $('#channel-name').value.trim();
-    if (name.length < 2) { showRadioError('Escribe un nombre de canal (mínimo 2 letras).'); return; }
+    if (name.length < 2) { showRadioError('Escribe un nombre de canal (mÃ­nimo 2 letras).'); return; }
     const vis = $('#channel-vis').value;
     const department = vis === 'dept' ? $('#channel-dept').value : null;
     const isPrivate = vis === 'private';
@@ -2307,7 +2310,7 @@ function wireRadio() {
     const category = ($('#channel-cat').value || '').trim() || 'General';
     Radio.createChannel({ name, department, private: isPrivate, members, category });
     $('#channel-form').classList.add('hidden');
-    flash('Creando canal…');
+    flash('Creando canalâ€¦');
   });
 
   // ---- Invitar a un canal privado ----
@@ -2326,7 +2329,7 @@ function wireRadio() {
     inviteChannel = null;
   });
 
-  // ---- Panel de administración de roles (solo propietario) ----
+  // ---- Panel de administraciÃ³n de roles (solo propietario) ----
   $('#admin-users').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-admin-apply]');
     if (!btn) return;
@@ -2334,10 +2337,10 @@ function wireRadio() {
     const sel = row ? row.querySelector('select') : null;
     if (!sel) return;
     Radio.assignRole(btn.dataset.adminApply, sel.value);
-    flash('Rol actualizado: ' + btn.dataset.adminApply + ' → ' + sel.value);
+    flash('Rol actualizado: ' + btn.dataset.adminApply + ' â†’ ' + sel.value);
   });
 
-  // Asignar rol a un oficial aunque no esté conectado (queda guardado en el servidor)
+  // Asignar rol a un oficial aunque no estÃ© conectado (queda guardado en el servidor)
   const adminRoleSel = $('#admin-role');
   if (adminRoleSel) {
     adminRoleSel.innerHTML = ROLES_ASSIGNABLE.map((r) => `<option value="${r}">${esc(r)}</option>`).join('');
@@ -2347,34 +2350,34 @@ function wireRadio() {
     adminOffline.addEventListener('click', () => {
       const name = ($('#admin-name').value || '').trim();
       const role = adminRoleSel ? adminRoleSel.value : 'Miembro';
-      if (!name) { flash('⚠️ Escribí el nombre exacto del oficial.'); return; }
+      if (!name) { flash('âš ï¸ EscribÃ­ el nombre exacto del oficial.'); return; }
       Radio.assignRole(name, role);
       $('#admin-name').value = '';
-      flash('Rol guardado: ' + name + ' → ' + role);
+      flash('Rol guardado: ' + name + ' â†’ ' + role);
     });
   }
 
-  // ---- Conexión de audio (directa + relay automático) ----
+  // ---- ConexiÃ³n de audio (directa + relay automÃ¡tico) ----
   const directRetry = $('#audio-direct-retry');
   if (directRetry) {
     directRetry.addEventListener('click', () => {
-      if (!Radio.state.connected) { showRadioError('Primero conéctate al servidor de radio.'); return; }
-      if (!Radio.state.channel) { showRadioError('Entrá a un canal primero.'); return; }
-      Radio.resetAudio('Reintentando conexión directa.');
-      flash('🔄 Reintentando conexión directa…');
+      if (!Radio.state.connected) { showRadioError('Primero conÃ©ctate al servidor de radio.'); return; }
+      if (!Radio.state.channel) { showRadioError('EntrÃ¡ a un canal primero.'); return; }
+      Radio.resetAudio('Reintentando conexiÃ³n directa.');
+      flash('ðŸ”„ Reintentando conexiÃ³n directaâ€¦');
     });
   }
   const forceRelay = $('#audio-force-relay');
   if (forceRelay) {
     forceRelay.addEventListener('click', () => {
-      if (!Radio.state.connected) { showRadioError('Primero conéctate al servidor de radio.'); return; }
-      if (!Radio.state.channel) { showRadioError('Entrá a un canal primero.'); return; }
+      if (!Radio.state.connected) { showRadioError('Primero conÃ©ctate al servidor de radio.'); return; }
+      if (!Radio.state.channel) { showRadioError('EntrÃ¡ a un canal primero.'); return; }
       Radio.requestRelay('Relay forzado manualmente.');
-      flash('📡 Forzando relay…');
+      flash('ðŸ“¡ Forzando relayâ€¦');
     });
   }
 
-  // ---- Botón de PTT en pantalla (ratón/táctil) ----
+  // ---- BotÃ³n de PTT en pantalla (ratÃ³n/tÃ¡ctil) ----
   const pttBtn = $('#ptt-button');
   pttBtn.addEventListener('mousedown', (e) => { e.preventDefault(); Radio.pttDown(); });
   pttBtn.addEventListener('mouseup', () => Radio.pttUp());
@@ -2382,7 +2385,7 @@ function wireRadio() {
   pttBtn.addEventListener('touchstart', (e) => { e.preventDefault(); Radio.pttDown(); });
   pttBtn.addEventListener('touchend', () => Radio.pttUp());
 
-  // ---- Ajustes de PTT (sincronizados con la pestaña 🎧 Audio) ----
+  // ---- Ajustes de PTT (sincronizados con la pestaÃ±a ðŸŽ§ Audio) ----
   $('#ptt-key').addEventListener('change', () => applyPttKey($('#ptt-key').value));
   $('#ptt-mode').addEventListener('change', () => applyPttMode($('#ptt-mode').value));
   $('#radio-volume').addEventListener('input', () => applyVolume(parseInt($('#radio-volume').value, 10)));
@@ -2419,9 +2422,9 @@ let pttModeText = '';
 function updatePttNotes() {
   const key = getKeyInput('#ptt-key');
   const note = pttModeText === 'global'
-    ? '✅ Tecla global (' + key + '): funciona incluso dentro de ER:LC.'
+    ? 'âœ… Tecla global (' + key + '): funciona incluso dentro de ER:LC.'
     : pttModeText === 'local'
-      ? '⚠️ Modo local: la tecla funciona solo con la app en primer plano.'
+      ? 'âš ï¸ Modo local: la tecla funciona solo con la app en primer plano.'
       : '';
   $('#ptt-note').textContent = note;
   if ($('#audio-ptt-note')) $('#audio-ptt-note').textContent = note;
@@ -2436,13 +2439,13 @@ function applyPttKey(key) {
   overlaySync();
 }
 
-// ---- Teclas a elección: hacé clic en el campo y presioná la tecla ----
+// ---- Teclas a elecciÃ³n: hacÃ© clic en el campo y presionÃ¡ la tecla ----
 function setKeyInput(sel, key) {
   const el = $(sel);
   if (!el) return;
   if (key === undefined || key === null) key = '';
   el.dataset.key = key;
-  el.value = key || '—';
+  el.value = key || 'â€”';
 }
 
 function getKeyInput(sel) {
@@ -2454,15 +2457,27 @@ function getKeyInput(sel) {
 function wireKeyCapture(sel, onSet) {
   const el = $(sel);
   if (!el) return;
-  el.dataset.key = el.value && el.value !== '—' ? el.value : '';
-  el.value = el.dataset.key || '—';
+  el.dataset.key = el.value && el.value !== 'â€”' ? el.value : '';
+  el.value = el.dataset.key || 'â€”';
   el.addEventListener('focus', () => {
     el.classList.add('capturing');
     try { el.select(); } catch {}
+  }
+  if (window.cadNative && cadNative.onOverlayVolume) {
+    cadNative.onOverlayVolume((d) => {
+      const dir = (d && d.dir) || 0;
+      const vol = #radio-volume;
+      if (!vol) return;
+      const next = Math.max(0, Math.min(100, parseInt(vol.value || '100', 10) + (dir > 0 ? 10 : -10)));
+      vol.value = String(next);
+      vol.dispatchEvent(new Event('input', { bubbles: true }));
+      flash('🔊 Volumen: ' + next + '%');
+      overlaySync();
+    });
   });
   el.addEventListener('blur', () => {
     el.classList.remove('capturing');
-    el.value = el.dataset.key || '—';
+    el.value = el.dataset.key || 'â€”';
   });
   el.addEventListener('keydown', (e) => {
     e.preventDefault();
@@ -2470,7 +2485,7 @@ function wireKeyCapture(sel, onSet) {
     if (e.key === 'Escape') { el.blur(); return; }
     if (e.key === 'Backspace' || e.key === 'Delete') {
       el.dataset.key = '';
-      el.value = '—';
+      el.value = 'â€”';
       el.blur();
       if (onSet) onSet('');
       return;
@@ -2538,14 +2553,14 @@ async function updateHostUi(port) {
     const addrs = ips.length
       ? ips.map((i) => `<code>ws://${i.ip}:${port}</code>`).join('<br>')
       : `<code>ws://TU-IP:${port}</code>`;
-    info.innerHTML = `<strong>Servidor activo</strong> (puerto ${port}).<br>Tus compañeros se conectan a:<br>${addrs}`;
+    info.innerHTML = `<strong>Servidor activo</strong> (puerto ${port}).<br>Tus compaÃ±eros se conectan a:<br>${addrs}`;
     info.classList.remove('hidden');
-    btn.textContent = '⏹ Detener radio alojado';
+    btn.textContent = 'â¹ Detener radio alojado';
     btn.classList.remove('btn-primary');
   } else {
     info.classList.add('hidden');
     info.innerHTML = '';
-    btn.textContent = '🖥️ Alojar radio en esta PC';
+    btn.textContent = 'ðŸ–¥ï¸ Alojar radio en esta PC';
     btn.classList.add('btn-primary');
   }
 }
@@ -2583,10 +2598,10 @@ function wireHosting() {
 }
 
 // ============================================================
-// 16. Enlace con el bot de Discord (CAD → bot → Discord)
+// 16. Enlace con el bot de Discord (CAD â†’ bot â†’ Discord)
 // ============================================================
-// El CAD envía su estado (llamadas, unidades, BOLOs y registros) al bot cada
-// vez que algo cambia; el bot decide qué anunciar y responde /dni en Discord.
+// El CAD envÃ­a su estado (llamadas, unidades, BOLOs y registros) al bot cada
+// vez que algo cambia; el bot decide quÃ© anunciar y responde /dni en Discord.
 // Ver bot/README.md.
 
 const LINK_PREFS_KEY = 'cad-erlc-link-prefs';
@@ -2596,7 +2611,7 @@ let linkTimer = null;
 async function loadLinkPrefs() {
   try { linkCfg = Object.assign(linkCfg, JSON.parse(localStorage.getItem(LINK_PREFS_KEY) || '{}')); } catch {}
 
-  // Si esta PC todavía no tiene un enlace guardado, usa los valores locales
+  // Si esta PC todavÃ­a no tiene un enlace guardado, usa los valores locales
   // que el proceso principal lee de userData/link.config.json (nunca del repo).
   let fromDefaults = false;
   if (!linkCfg.url && !linkCfg.key && window.cadNative && cadNative.getLinkDefaults) {
@@ -2617,7 +2632,7 @@ async function loadLinkPrefs() {
   if (linkCfg.url) {
     renderLinkStatus();
     if (fromDefaults) {
-      flash('🔗 Enlace con el bot configurado automáticamente.');
+      flash('ðŸ”— Enlace con el bot configurado automÃ¡ticamente.');
       linkPushSoon();
     }
   }
@@ -2634,16 +2649,16 @@ function saveLinkPrefs() {
 function renderLinkStatus(ok, detail) {
   const el = $('#link-status');
   if (!linkCfg.url) {
-    el.textContent = 'Sin enlace. Si tenés el bot de Discord, poné su dirección y la clave.';
+    el.textContent = 'Sin enlace. Si tenÃ©s el bot de Discord, ponÃ© su direcciÃ³n y la clave.';
     el.style.color = '';
     return;
   }
   if (ok === true) {
-    el.textContent = '✅ Enlazado con el bot · última sincronización ' +
+    el.textContent = 'âœ… Enlazado con el bot Â· Ãºltima sincronizaciÃ³n ' +
       new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     el.style.color = '#22c55e';
   } else if (ok === false) {
-    el.textContent = '⚠️ Sin conexión con el bot — revisá la dirección y la clave' + (detail ? ' (' + detail + ')' : '');
+    el.textContent = 'âš ï¸ Sin conexiÃ³n con el bot â€” revisÃ¡ la direcciÃ³n y la clave' + (detail ? ' (' + detail + ')' : '');
     el.style.color = '#f97316';
   } else {
     el.textContent = 'Enlace configurado: ' + linkCfg.url;
@@ -2651,8 +2666,8 @@ function renderLinkStatus(ok, detail) {
   }
 }
 
-// Envía el estado completo (llamadas, unidades, BOLOs) al bot.
-// El bot puede tardar en "despertar" (hosting gratuito), así que esperamos
+// EnvÃ­a el estado completo (llamadas, unidades, BOLOs) al bot.
+// El bot puede tardar en "despertar" (hosting gratuito), asÃ­ que esperamos
 // hasta 45 s y reintentamos con espera creciente si no responde.
 const LINK_PUSH_TIMEOUT = 45000;
 let linkRetryTimer = null;
@@ -2694,15 +2709,15 @@ function scheduleLinkRetry() {
   }, delay);
 }
 
-// Pequeña espera para agrupar varios cambios seguidos y no saturar al bot.
+// PequeÃ±a espera para agrupar varios cambios seguidos y no saturar al bot.
 function linkPushSoon() {
   if (!linkCfg.url || !linkCfg.key) return;
   clearTimeout(linkTimer);
   linkTimer = setTimeout(linkPush, 400);
 }
 
-// Trae al CAD los DNI creados desde el Panel de Ciudadano. Así el staff
-// puede buscarlos por nombre y agregarles multas u órdenes.
+// Trae al CAD los DNI creados desde el Panel de Ciudadano. AsÃ­ el staff
+// puede buscarlos por nombre y agregarles multas u Ã³rdenes.
 let lastWebSync = 0;
 function dniKey(value) {
   return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -2746,7 +2761,7 @@ async function syncWebCitizens({ silent = true } = {}) {
       };
       const existing = db.persons.find((p) => dniKey(p.dni) === key);
       if (existing) {
-        // Completa los campos físicos que falten en importaciones viejas,
+        // Completa los campos fÃ­sicos que falten en importaciones viejas,
         // sin pisar correcciones hechas por el staff.
         for (const [field, value] of Object.entries(physical)) {
           if (!existing[field] && value) existing[field] = value;
@@ -2767,10 +2782,10 @@ async function syncWebCitizens({ silent = true } = {}) {
       added++;
     }
     if (added > 0) {
-      addLog('🪪 ' + added + ' DNI importado(s) desde el Panel de Ciudadano');
+      addLog('ðŸªª ' + added + ' DNI importado(s) desde el Panel de Ciudadano');
       renderAll();
       saveDb();
-      if (!silent) flash('✅ ' + added + ' DNI importado(s) desde el panel');
+      if (!silent) flash('âœ… ' + added + ' DNI importado(s) desde el panel');
     } else if (!silent) {
       flash('No hay DNI nuevos en el panel.');
     }
@@ -2785,18 +2800,18 @@ async function syncWebCitizens({ silent = true } = {}) {
 
 function wireLink() {
   const saveBtn = $('#link-save');
-  if (!saveBtn) return; // en la versión radio-only no existe el panel del bot
+  if (!saveBtn) return; // en la versiÃ³n radio-only no existe el panel del bot
   saveBtn.addEventListener('click', async () => {
     saveLinkPrefs();
-    if (!linkCfg.url) { flash('Escribe la dirección del bot.'); renderLinkStatus(); return; }
+    if (!linkCfg.url) { flash('Escribe la direcciÃ³n del bot.'); renderLinkStatus(); return; }
     if (!linkCfg.key) { flash('Escribe la clave del enlace.'); renderLinkStatus(); return; }
-    flash('Probando enlace con el bot…');
+    flash('Probando enlace con el botâ€¦');
     const ok = await linkPush();
     if (ok) {
-      flash('Enlace con el bot: OK ✅');
+      flash('Enlace con el bot: OK âœ…');
       await syncWebCitizens({ silent: false });
     } else {
-      flash('No se pudo enlazar con el bot ⚠️');
+      flash('No se pudo enlazar con el bot âš ï¸');
     }
   });
   window.addEventListener('focus', () => {
@@ -2806,7 +2821,7 @@ function wireLink() {
 }
 
 // El panel del enlace con el bot solo lo ve el propietario:
-// la contraseña guardada (y por lo tanto el enlace) viven solo en su PC.
+// la contraseÃ±a guardada (y por lo tanto el enlace) viven solo en su PC.
 function updateLinkVisibility() {
   const panel = $('#link-panel');
   if (!panel) return;
@@ -2815,7 +2830,7 @@ function updateLinkVisibility() {
 }
 
 // ============================================================
-// 17. Pestaña 🎧 Audio: dispositivos, prueba de micrófono y tecla PTT
+// 17. PestaÃ±a ðŸŽ§ Audio: dispositivos, prueba de micrÃ³fono y tecla PTT
 // ============================================================
 
 const audioPrefs = { micDevice: '', outputDevice: '' };
@@ -2823,7 +2838,7 @@ let micTest = null; // { stream, ctx, analyser, monitorGain, data, raf, lastLoud
 
 function deviceLabel(dev, i) {
   if (dev.label) return dev.label;
-  return dev.kind === 'audioinput' ? 'Micrófono ' + (i + 1) : 'Salida ' + (i + 1);
+  return dev.kind === 'audioinput' ? 'MicrÃ³fono ' + (i + 1) : 'Salida ' + (i + 1);
 }
 
 async function populateAudioDevices() {
@@ -2838,7 +2853,7 @@ async function populateAudioDevices() {
   const inputs = devices.filter((d) => d.kind === 'audioinput');
   inputSel.innerHTML = inputs.length
     ? inputs.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(deviceLabel(d, i))}</option>`).join('')
-    : '<option value="">No se detectaron micrófonos</option>';
+    : '<option value="">No se detectaron micrÃ³fonos</option>';
   if (audioPrefs.micDevice && inputs.some((d) => d.deviceId === audioPrefs.micDevice)) {
     inputSel.value = audioPrefs.micDevice;
   }
@@ -2854,7 +2869,7 @@ async function startMicTest() {
   const box = $('#audio-test-box');
   const status = $('#mic-test-status');
   box.classList.remove('hidden');
-  status.textContent = 'Abriendo micrófono…';
+  status.textContent = 'Abriendo micrÃ³fonoâ€¦';
   status.classList.remove('ok');
   try {
     const deviceId = $('#audio-input').value;
@@ -2888,10 +2903,10 @@ async function startMicTest() {
       const now = Date.now();
       if (pct > 6) micTest.lastLoud = now;
       if (micTest.lastLoud && now - micTest.lastLoud < 1200) {
-        status.textContent = '✅ Se está escuchando tu micrófono.';
+        status.textContent = 'âœ… Se estÃ¡ escuchando tu micrÃ³fono.';
         status.classList.add('ok');
       } else {
-        status.textContent = '🔇 No detectamos sonido… hablá al micrófono o revisá que no esté silenciado.';
+        status.textContent = 'ðŸ”‡ No detectamos sonidoâ€¦ hablÃ¡ al micrÃ³fono o revisÃ¡ que no estÃ© silenciado.';
         status.classList.remove('ok');
       }
       micTest.raf = requestAnimationFrame(loop);
@@ -2899,11 +2914,11 @@ async function startMicTest() {
     loop();
 
     const btn = $('#audio-input-test');
-    btn.textContent = '⏹ Detener prueba';
+    btn.textContent = 'â¹ Detener prueba';
     btn.classList.remove('btn-primary');
-    populateAudioDevices(); // ya con permiso, aparecen los nombres reales de los micrófonos
+    populateAudioDevices(); // ya con permiso, aparecen los nombres reales de los micrÃ³fonos
   } catch (err) {
-    status.textContent = '❌ No se pudo abrir el micrófono: ' + err.message;
+    status.textContent = 'âŒ No se pudo abrir el micrÃ³fono: ' + err.message;
   }
 }
 
@@ -2918,7 +2933,7 @@ function stopMicTest() {
   const box = $('#audio-test-box');
   if (box) box.classList.add('hidden');
   const btn = $('#audio-input-test');
-  if (btn) { btn.textContent = '🎤 Probar micrófono'; btn.classList.add('btn-primary'); }
+  if (btn) { btn.textContent = 'ðŸŽ¤ Probar micrÃ³fono'; btn.classList.add('btn-primary'); }
 }
 
 function testOutputTone() {
@@ -2952,7 +2967,7 @@ function wireAudioTab() {
     audioPrefs.micDevice = $('#audio-input').value;
     Radio.setMicDevice(audioPrefs.micDevice);
     saveRadioPrefs();
-    flash('Micrófono actualizado');
+    flash('MicrÃ³fono actualizado');
   });
 
   $('#audio-output').addEventListener('change', () => {
@@ -2973,12 +2988,12 @@ function wireAudioTab() {
 
   $('#audio-output-test').addEventListener('click', testOutputTone);
 
-  // Ajustes de la tecla PTT dentro de la pestaña (sincronizados con la barra lateral)
+  // Ajustes de la tecla PTT dentro de la pestaÃ±a (sincronizados con la barra lateral)
   $('#audio-ptt-key').addEventListener('change', () => applyPttKey($('#audio-ptt-key').value));
   $('#audio-ptt-mode').addEventListener('change', () => applyPttMode($('#audio-ptt-mode').value));
   $('#audio-volume').addEventListener('input', () => applyVolume(parseInt($('#audio-volume').value, 10)));
 
-  // ---- Volumen de los sonidos de la app (clic de radio y pánico) ----
+  // ---- Volumen de los sonidos de la app (clic de radio y pÃ¡nico) ----
   const syncSoundSliders = () => {
     $('#sound-radio-volume').value = Math.round(soundVolume('radioVolume') * 100);
     $('#sound-panic-volume').value = Math.round(soundVolume('panicVolume') * 100);
@@ -3010,11 +3025,11 @@ function wireAudioTab() {
 }
 
 // ============================================================
-// 18. Botón de pánico 🆘 y llamadas al 911 📞
+// 18. BotÃ³n de pÃ¡nico ðŸ†˜ y llamadas al 911 ðŸ“ž
 // ============================================================
 
-// ---------- Sonidos de la app (push-to-talk y pánico) ----------
-// Los archivos viven en "assets". El volumen se configura en la pestaña 🎧 Audio.
+// ---------- Sonidos de la app (push-to-talk y pÃ¡nico) ----------
+// Los archivos viven en "assets". El volumen se configura en la pestaÃ±a ðŸŽ§ Audio.
 
 const SOUND_PREFS_KEY = 'cad-erlc-sound-prefs';
 let soundPrefs = { radioVolume: 1, panicVolume: 1 };
@@ -3056,7 +3071,7 @@ function playPttSound() {
   } catch {}
 }
 
-// Sonido del pánico: suena assets/panic-button.mp3 en bucle hasta el "todo controlado"
+// Sonido del pÃ¡nico: suena assets/panic-button.mp3 en bucle hasta el "todo controlado"
 function panicSoundStart() {
   panicSoundStop();
   try {
@@ -3076,7 +3091,7 @@ function panicSoundStop() {
 
 function createPanicCall(p) {
   // Una misma alerta crea UNA sola llamada: el servidor de radio vuelve a
-  // avisar del pánico activo cada vez que alguien entra, y no queremos
+  // avisar del pÃ¡nico activo cada vez que alguien entra, y no queremos
   // llamadas repetidas en Despacho.
   const already = db.calls.find((c) =>
     (p.ts && c.panicTs === p.ts) ||
@@ -3085,9 +3100,9 @@ function createPanicCall(p) {
   db.calls.unshift({
     id: nextId('call'),
     type: 'POLICE',
-    priority: 'Crítica',
-    location: p.note || 'Ubicación desconocida',
-    description: '🆘 PÁNICO: ' + p.name + ' (' + deptInfo(p.department).short + ') pide ayuda',
+    priority: 'CrÃ­tica',
+    location: p.note || 'UbicaciÃ³n desconocida',
+    description: 'ðŸ†˜ PÃNICO: ' + p.name + ' (' + deptInfo(p.department).short + ') pide ayuda',
     caller: p.name,
     status: 'pendiente',
     units: [],
@@ -3106,22 +3121,22 @@ function showPanicAlert(p) {
   const self = String(p.name || '').trim() === ($('#radio-name').value || '').trim();
   const d = deptInfo(p.department);
   const ts = p.ts || Date.now();
-  $('#panic-title').textContent = self ? '🆘 TU ALERTA FUE ENVIADA' : '🆘 ' + p.name + ' PIDE AYUDA';
+  $('#panic-title').textContent = self ? 'ðŸ†˜ TU ALERTA FUE ENVIADA' : 'ðŸ†˜ ' + p.name + ' PIDE AYUDA';
   $('#panic-body').innerHTML =
     deptBadgeHtml(p.department) + ' ' +
-    (p.note ? '📍 ' + esc(p.note) : '📍 Ubicación desconocida') +
+    (p.note ? 'ðŸ“ ' + esc(p.note) : 'ðŸ“ UbicaciÃ³n desconocida') +
     (self
-      ? '<div class="muted small">Tus compañeros ya recibieron la alerta. Cuando estés a salvo, tocá "✅ TODO CONTROLADO".</div>'
-      : '<div class="muted small">La llamada está en Despacho. 📟</div>');
-  $('#panic-when').textContent = '⏰ ' + new Date(ts).toLocaleTimeString('es-ES');
+      ? '<div class="muted small">Tus compaÃ±eros ya recibieron la alerta. Cuando estÃ©s a salvo, tocÃ¡ "âœ… TODO CONTROLADO".</div>'
+      : '<div class="muted small">La llamada estÃ¡ en Despacho. ðŸ“Ÿ</div>');
+  $('#panic-when').textContent = 'â° ' + new Date(ts).toLocaleTimeString('es-ES');
   $('#panic-clear').classList.toggle('hidden', !self);
   overlay.classList.remove('hidden');
-  // Si el aviso es viejo (por ejemplo, al reabrir el CAD con un pánico que
-  // quedó activo), se muestra sin alarma sonora ni aviso emergente repetido.
+  // Si el aviso es viejo (por ejemplo, al reabrir el CAD con un pÃ¡nico que
+  // quedÃ³ activo), se muestra sin alarma sonora ni aviso emergente repetido.
   const fresh = Date.now() - ts < 120000;
-  if (fresh) { panicSoundStart(); flash('🚨 ALERTA: ' + p.name); }
+  if (fresh) { panicSoundStart(); flash('ðŸš¨ ALERTA: ' + p.name); }
   createPanicCall(p);
-  addLog('🆘 ' + p.name + ' (' + d.short + ') ¡PIDIÓ AYUDA!' + (p.note ? ' — ' + p.note : ''));
+  addLog('ðŸ†˜ ' + p.name + ' (' + d.short + ') Â¡PIDIÃ“ AYUDA!' + (p.note ? ' â€” ' + p.note : ''));
   renderLog();
 }
 
@@ -3130,18 +3145,18 @@ function hidePanicAlert(p) {
   if (overlay) overlay.classList.add('hidden');
   panicState = null;
   panicSoundStop();
-  addLog('✅ ' + ((p && p.name) || 'La unidad') + ' dio el TODO CONTROLADO.');
+  addLog('âœ… ' + ((p && p.name) || 'La unidad') + ' dio el TODO CONTROLADO.');
   renderLog();
-  flash('✅ Todo controlado — ' + ((p && p.name) || ''));
+  flash('âœ… Todo controlado â€” ' + ((p && p.name) || ''));
 }
 
 function wirePanic() {
   $('#panic-btn').addEventListener('click', () => dispararPanico());
   $('#panic-key').addEventListener('change', () => {
     sendPanicConfig();
-    flash('🆘 Tecla de pánico: ' + ($('#panic-key').value || 'sin tecla'));
+    flash('ðŸ†˜ Tecla de pÃ¡nico: ' + ($('#panic-key').value || 'sin tecla'));
   });
-  // Tecla global: dispara el pánico aunque la ventana esté minimizada o jugando ER:LC
+  // Tecla global: dispara el pÃ¡nico aunque la ventana estÃ© minimizada o jugando ER:LC
   if (window.cadNative && cadNative.onPanicHotkey) cadNative.onPanicHotkey(() => dispararPanico());
   $('#panic-ack').addEventListener('click', () => {
     $('#panic-overlay').classList.add('hidden');
@@ -3150,7 +3165,7 @@ function wirePanic() {
   $('#panic-clear').addEventListener('click', () => Radio.clearPanic());
 }
 
-// ---------- Llamadas al 911 (desde la página web para civiles) ----------
+// ---------- Llamadas al 911 (desde la pÃ¡gina web para civiles) ----------
 
 function civilCallSound() {
   try {
@@ -3182,22 +3197,22 @@ function receiveCivilCall(call) {
     civilId: call.id,
     type: call.kind || 'OTHER',
     priority: 'Alta',
-    location: call.location || 'Ubicación desconocida',
-    description: '📞 911: ' + (call.description || 'Sin detalles'),
+    location: call.location || 'UbicaciÃ³n desconocida',
+    description: 'ðŸ“ž 911: ' + (call.description || 'Sin detalles'),
     caller: call.name || 'Ciudadano',
     status: 'pendiente',
     units: [],
     createdAt: Date.now(),
   });
-  addLog('📞 Llamada 911 de ' + (call.name || 'un ciudadano') + ' — ' + (call.location || ''));
+  addLog('ðŸ“ž Llamada 911 de ' + (call.name || 'un ciudadano') + ' â€” ' + (call.location || ''));
   saveDb();
   renderCalls();
   renderLog();
-  flash('📞 ¡LLAMADA 911! ' + (call.name || 'Ciudadano') + ' — ' + (call.location || ''));
+  flash('ðŸ“ž Â¡LLAMADA 911! ' + (call.name || 'Ciudadano') + ' â€” ' + (call.location || ''));
   civilCallSound();
 }
 
-// Muestra el enlace público del 911 (según el servidor de radio escrito arriba)
+// Muestra el enlace pÃºblico del 911 (segÃºn el servidor de radio escrito arriba)
 function updateCivilUrl() {
   const el = $('#radio-civil-url');
   if (!el) return;
@@ -3205,20 +3220,20 @@ function updateCivilUrl() {
   const m = raw.match(/^wss?:\/\/(.+?)\/?$/i);
   if (!m) { el.textContent = ''; return; }
   const httpUrl = (raw.toLowerCase().startsWith('wss') ? 'https://' : 'http://') + m[1].replace(/\/+$/, '');
-  el.textContent = '📞 Enlace 911 para civiles: ' + httpUrl + '/911';
+  el.textContent = 'ðŸ“ž Enlace 911 para civiles: ' + httpUrl + '/911';
 }
 
 // ============================================================
-// 19. 🟢 Servidor ER:LC en vivo (API oficial)
+// 19. ðŸŸ¢ Servidor ER:LC en vivo (API oficial)
 // ============================================================
 
 const ERLC_KEY_STORAGE = 'cad-erlc-erlc-key';
 const erlc = { connected: false, key: '', timer: null, lastCmdAt: 0, server: null, players: [] };
 
-// Permisos de la pestaña ER:LC:
+// Permisos de la pestaÃ±a ER:LC:
 //  - Ver el servidor en vivo: Propietario, Administrador y Supervisor.
 //  - Mandar comandos al juego: solo Propietario y Administrador.
-// Además hace falta estar conectado al radio (ahí es donde se sabe tu rol).
+// AdemÃ¡s hace falta estar conectado al radio (ahÃ­ es donde se sabe tu rol).
 function erlcCanView() {
   return Radio.state.connected
     && ['Propietario', 'Administrador', 'Supervisor'].includes(Radio.state.role);
@@ -3235,8 +3250,8 @@ function updateErlcVisibility() {
   const canView = erlcCanView();
 
   if (!canView) {
-    // Si estaba en la pestaña ER:LC, volver a Despacho. El mapa NO se toca:
-    // los policías (Miembro) tienen acceso al mapa 2D en vivo.
+    // Si estaba en la pestaÃ±a ER:LC, volver a Despacho. El mapa NO se toca:
+    // los policÃ­as (Miembro) tienen acceso al mapa 2D en vivo.
     const sec = $('#tab-erlc');
     if (sec && sec.classList.contains('active')) {
       const home = document.querySelector('.tab[data-tab="radio"]');
@@ -3257,13 +3272,13 @@ function erlcSetStatus(text, ok) {
 }
 
 function erlcPlayerName(p) {
-  return String(p.Player || p.Username || '¿?').split(':')[0].trim() || '¿?';
+  return String(p.Player || p.Username || 'Â¿?').split(':')[0].trim() || 'Â¿?';
 }
 
 function erlcTeamColor(team) {
-  if (/police|policía|policia|lcpd|miami|mpd/i.test(team)) return '#3b82f6';
+  if (/police|policÃ­a|policia|lcpd|miami|mpd/i.test(team)) return '#3b82f6';
   if (/sheriff|patrol/i.test(team)) return '#38bdf8';
-  if (/fire|bomber|ems|medical|médic|mfd/i.test(team)) return '#ef4444';
+  if (/fire|bomber|ems|medical|mÃ©dic|mfd/i.test(team)) return '#ef4444';
   if (/dot|transport/i.test(team)) return '#a855f7';
   if (/mod|admin|staff|owner/i.test(team)) return '#10b981';
   return '#94a3b8';
@@ -3273,22 +3288,22 @@ function renderErlcPlayers() {
   const tbody = $('#erlc-tbody');
   if (!tbody) return;
   const list = erlc.players;
-  $('#erlc-players-count').textContent = '👥 ' + list.length + ' en el juego';
+  $('#erlc-players-count').textContent = 'ðŸ‘¥ ' + list.length + ' en el juego';
   tbody.innerHTML = list.map((p) => {
     const team = String(p.Team || 'Sin equipo');
     const color = erlcTeamColor(team);
     return `<tr>
       <td>${esc(erlcPlayerName(p))}</td>
       <td><span class="pill" style="color:${color};background:${color}1c">${esc(team)}</span></td>
-      <td>${p.Callsign ? esc(String(p.Callsign)) : '<span class="muted">—</span>'}</td>
-      <td>${p.Permission ? esc(String(p.Permission)) : '<span class="muted">—</span>'}</td>
+      <td>${p.Callsign ? esc(String(p.Callsign)) : '<span class="muted">â€”</span>'}</td>
+      <td>${p.Permission ? esc(String(p.Permission)) : '<span class="muted">â€”</span>'}</td>
     </tr>`;
   }).join('') || '<tr><td colspan="4" class="muted">Nadie conectado al juego ahora mismo.</td></tr>';
 }
 
-// Un solo sondeo alimenta la pestaña ER:LC y el Mapa (así no gastamos de más
-// el límite de la API). /v2/server trae jugadores con ubicación real
-// (X/Z + calle + código postal) y las llamadas de emergencia del juego.
+// Un solo sondeo alimenta la pestaÃ±a ER:LC y el Mapa (asÃ­ no gastamos de mÃ¡s
+// el lÃ­mite de la API). /v2/server trae jugadores con ubicaciÃ³n real
+// (X/Z + calle + cÃ³digo postal) y las llamadas de emergencia del juego.
 let erlcCooldownUntil = 0;
 
 function erlcSchedule() {
@@ -3307,7 +3322,7 @@ async function erlcRefresh() {
   if (!erlc.key) return;
   if (Date.now() < erlcCooldownUntil) return;
   if (!window.cadNative || !window.cadNative.erlcRequest) {
-    erlcSetStatus('⚠️ Esta versión de la app no incluye la integración. Actualizá el .exe.', false);
+    erlcSetStatus('âš ï¸ Esta versiÃ³n de la app no incluye la integraciÃ³n. ActualizÃ¡ el .exe.', false);
     return;
   }
 
@@ -3321,18 +3336,18 @@ async function erlcRefresh() {
     if (st === 429) {
       const wait = r.retryAfter || 15;
       erlcCooldownUntil = Date.now() + wait * 1000;
-      if (erlc.connected) erlcSetStatus('⏳ La API pidió esperar ' + wait + ' s…', false);
-      if (mapState.open) mapSetInfo('⏳ Límite de la API: esperando ' + wait + ' s…');
+      if (erlc.connected) erlcSetStatus('â³ La API pidiÃ³ esperar ' + wait + ' sâ€¦', false);
+      if (mapState.open) mapSetInfo('â³ LÃ­mite de la API: esperando ' + wait + ' sâ€¦');
       return;
     }
     if (erlc.connected) {
       if (st === 401 || st === 403) {
-        erlcSetStatus('❌ Server-key inválida. Copiala de nuevo desde el juego (Settings → API key).', false);
+        erlcSetStatus('âŒ Server-key invÃ¡lida. Copiala de nuevo desde el juego (Settings â†’ API key).', false);
       } else {
-        erlcSetStatus('❌ No se pudo conectar: ' + (r.error || ('HTTP ' + st)), false);
+        erlcSetStatus('âŒ No se pudo conectar: ' + (r.error || ('HTTP ' + st)), false);
       }
     }
-    if (mapState.open) mapSetInfo('⚠️ Sin datos: ' + (r.error || ('HTTP ' + st)));
+    if (mapState.open) mapSetInfo('âš ï¸ Sin datos: ' + (r.error || ('HTTP ' + st)));
     return;
   }
 
@@ -3343,14 +3358,14 @@ async function erlcRefresh() {
 
   if (erlc.connected) {
     const name = d.Name || d.name || 'Servidor ER:LC';
-    $('#erlc-server-name').textContent = '🟢 ' + name;
-    erlcSetStatus('✅ Conectado. Se actualiza solo cada ' + (mapState.open ? 5 : 10) + ' segundos.', true);
+    $('#erlc-server-name').textContent = 'ðŸŸ¢ ' + name;
+    erlcSetStatus('âœ… Conectado. Se actualiza solo cada ' + (mapState.open ? 5 : 10) + ' segundos.', true);
     renderErlcPlayers();
 
-    const parts = ['🕒 Actualizado: ' + new Date().toLocaleTimeString('es-ES')];
-    if (d.CurrentPlayers != null) parts.push('🎮 ' + d.CurrentPlayers + '/' + (d.MaxPlayers ?? '?') + ' jugadores');
-    if (d.JoinKey) parts.push('🔑 Clave de ingreso: ' + d.JoinKey);
-    $('#erlc-updated').textContent = parts.join(' · ');
+    const parts = ['ðŸ•’ Actualizado: ' + new Date().toLocaleTimeString('es-ES')];
+    if (d.CurrentPlayers != null) parts.push('ðŸŽ® ' + d.CurrentPlayers + '/' + (d.MaxPlayers ?? '?') + ' jugadores');
+    if (d.JoinKey) parts.push('ðŸ”‘ Clave de ingreso: ' + d.JoinKey);
+    $('#erlc-updated').textContent = parts.join(' Â· ');
 
     $('#erlc-live').classList.remove('hidden');
     $('#erlc-cmd-panel').classList.toggle('hidden', !erlcCanCommand());
@@ -3363,7 +3378,7 @@ function erlcConnect() {
   const keyInput = $('#erlc-key');
   const key = (keyInput.value || '').trim() || erlc.key;
   if (!key) {
-    erlcSetStatus('⚠️ Pegá primero tu server-key.', false);
+    erlcSetStatus('âš ï¸ PegÃ¡ primero tu server-key.', false);
     return;
   }
   erlc.key = key;
@@ -3372,7 +3387,7 @@ function erlcConnect() {
   erlc.connected = true;
   $('#erlc-connect').classList.add('hidden');
   $('#erlc-disconnect').classList.remove('hidden');
-  erlcSetStatus('⏳ Conectando con la API de ER:LC…');
+  erlcSetStatus('â³ Conectando con la API de ER:LCâ€¦');
   erlcSchedule();
 }
 
@@ -3383,17 +3398,17 @@ function erlcDisconnect() {
   $('#erlc-disconnect').classList.add('hidden');
   $('#erlc-live').classList.add('hidden');
   $('#erlc-cmd-panel').classList.add('hidden');
-  erlcSetStatus('Desconectado. La clave queda guardada para la próxima vez.');
+  erlcSetStatus('Desconectado. La clave queda guardada para la prÃ³xima vez.');
 }
 
 async function erlcSendCommand() {
   const input = $('#erlc-cmd');
   const cmd = (input.value || '').trim();
   if (!cmd) return;
-  if (!erlc.key) { flash('⚠️ Conectate primero al servidor ER:LC.'); return; }
-  if (!erlcCanCommand()) { flash('⚠️ Solo el Propietario y los Administradores pueden mandar mensajes al juego.'); return; }
+  if (!erlc.key) { flash('âš ï¸ Conectate primero al servidor ER:LC.'); return; }
+  if (!erlcCanCommand()) { flash('âš ï¸ Solo el Propietario y los Administradores pueden mandar mensajes al juego.'); return; }
   const wait = 5000 - (Date.now() - erlc.lastCmdAt);
-  if (wait > 0) { flash('⏳ Esperá ' + Math.ceil(wait / 1000) + ' s (límite de la API).'); return; }
+  if (wait > 0) { flash('â³ EsperÃ¡ ' + Math.ceil(wait / 1000) + ' s (lÃ­mite de la API).'); return; }
 
   const btn = $('#erlc-send');
   btn.disabled = true;
@@ -3408,14 +3423,14 @@ async function erlcSendCommand() {
   if (r.ok) {
     erlc.lastCmdAt = Date.now();
     input.value = '';
-    flash('✅ Enviado al juego: ' + cmd);
-    addLog('📨 Mensaje al juego: ' + cmd);
+    flash('âœ… Enviado al juego: ' + cmd);
+    addLog('ðŸ“¨ Mensaje al juego: ' + cmd);
     renderLog();
   } else if (r.status === 429) {
     erlc.lastCmdAt = Date.now();
-    flash('⏳ La API pidió esperar ' + (r.retryAfter || 5) + ' segundos.');
+    flash('â³ La API pidiÃ³ esperar ' + (r.retryAfter || 5) + ' segundos.');
   } else {
-    flash('❌ No se pudo enviar (' + (r.status ? 'HTTP ' + r.status : r.error) + ').');
+    flash('âŒ No se pudo enviar (' + (r.status ? 'HTTP ' + r.status : r.error) + ').');
   }
 }
 
@@ -3423,14 +3438,14 @@ function wireErlc() {
   try { erlc.key = localStorage.getItem(ERLC_KEY_STORAGE) || ''; } catch {}
   if (erlc.key) {
     $('#erlc-key').value = erlc.key;
-    erlcSetStatus('⚡ Tenés una clave guardada. Tocá Conectar para ver el servidor en vivo.');
+    erlcSetStatus('âš¡ TenÃ©s una clave guardada. TocÃ¡ Conectar para ver el servidor en vivo.');
   }
   $('#erlc-connect').addEventListener('click', erlcConnect);
   $('#erlc-disconnect').addEventListener('click', erlcDisconnect);
   $('#erlc-send').addEventListener('click', erlcSendCommand);
   $('#erlc-cmd').addEventListener('keydown', (e) => { if (e.key === 'Enter') erlcSendCommand(); });
 
-  // Al abrir la pestaña, refrescar al instante (si ya está conectado)
+  // Al abrir la pestaÃ±a, refrescar al instante (si ya estÃ¡ conectado)
   const tabBtn = document.querySelector('.tab[data-tab="erlc"]');
   if (tabBtn) tabBtn.addEventListener('click', () => { if (erlc.connected) erlcRefresh(); });
 
@@ -3438,13 +3453,13 @@ function wireErlc() {
 }
 
 // ============================================================
-// 19c. 🗺️ Mapa en vivo (posiciones reales del juego)
+// 19c. ðŸ—ºï¸ Mapa en vivo (posiciones reales del juego)
 // La API entrega las coordenadas del mundo en el mismo sistema que el mapa
 // oficial (5355x5355): 1 unidad = 1 px y (0,0) en la esquina superior
 // izquierda (verificado en vivo con el recorrido de un oficial: postales
 // 231 -> 225). En la app usamos una copia recortada a 3200x3940.
 
-const MAP_IMG_W = 3200;       // tamaño de src/assets/mapa.jpg
+const MAP_IMG_W = 3200;       // tamaÃ±o de src/assets/mapa.jpg
 const MAP_IMG_H = 3940;
 const MAP_SCALE = 3200 / 4184; // mundo (px del mapa oficial) -> px de la copia
 const MAP_CROP_X = 523 * MAP_SCALE; // recorte aplicado (esquina de la isla)
@@ -3514,19 +3529,19 @@ function mapShowSelected(p) {
   if (!box || !p) return;
   const L = p.Location || {};
   const color = erlcTeamColor(String(p.Team || ''));
-  const street = [L.BuildingNumber, L.StreetName].filter(Boolean).join(' ') || '—';
-  const postal = L.PostalCode ? ' · CP ' + L.PostalCode : '';
+  const street = [L.BuildingNumber, L.StreetName].filter(Boolean).join(' ') || 'â€”';
+  const postal = L.PostalCode ? ' Â· CP ' + L.PostalCode : '';
   const following = mapState.follow === p.Player;
   box.innerHTML = `
     <div class="ms-head">
       <strong>${esc(erlcPlayerName(p))}</strong>
-      <span class="pill" style="color:${color};background:${color}1c">${esc(String(p.Team || '—'))}</span>
-      <button class="btn btn-small" id="map-sel-close" type="button">✕</button>
+      <span class="pill" style="color:${color};background:${color}1c">${esc(String(p.Team || 'â€”'))}</span>
+      <button class="btn btn-small" id="map-sel-close" type="button">âœ•</button>
     </div>
-    <div class="muted small">📍 ${esc(street)}${esc(postal)}</div>
-    <div class="muted small">${p.Callsign ? '🚓 Indicativo ' + esc(String(p.Callsign)) + ' · ' : ''}⭐ ${Number(p.WantedStars || 0)} buscado(s)</div>
+    <div class="muted small">ðŸ“ ${esc(street)}${esc(postal)}</div>
+    <div class="muted small">${p.Callsign ? 'ðŸš“ Indicativo ' + esc(String(p.Callsign)) + ' Â· ' : ''}â­ ${Number(p.WantedStars || 0)} buscado(s)</div>
     <div class="ms-actions">
-      <button class="btn btn-small ${following ? 'btn-ok' : 'btn-primary'}" id="map-sel-follow" type="button">${following ? '🎥 Siguiendo…' : '🎥 Seguir (cámara)'}</button>
+      <button class="btn btn-small ${following ? 'btn-ok' : 'btn-primary'}" id="map-sel-follow" type="button">${following ? 'ðŸŽ¥ Siguiendoâ€¦' : 'ðŸŽ¥ Seguir (cÃ¡mara)'}</button>
     </div>`;
   box.classList.remove('hidden');
 }
@@ -3556,7 +3571,7 @@ function mapRender() {
     if (!Array.isArray(c.Position) || c.Position.length < 2) continue;
     const pt = mapWorldToPx(c.Position[0], c.Position[1]);
     html += `<div class="map-marker map-call" data-map-call="${esc(String(c.CallNumber ?? ''))}" style="left:${pt.x}px;top:${pt.y}px">
-      <span class="mm-pin">🚨</span><span class="mm-label">#${esc(String(c.CallNumber ?? '?'))}</span>
+      <span class="mm-pin">ðŸš¨</span><span class="mm-label">#${esc(String(c.CallNumber ?? '?'))}</span>
     </div>`;
   }
   for (const p of shown) {
@@ -3572,9 +3587,9 @@ function mapRender() {
   }
   markers.innerHTML = html;
 
-  mapSetInfo(`👮 ${shown.length} en servicio · 👥 ${players.length} en el juego · 🚨 ${calls.length} llamadas · 🕒 ${new Date().toLocaleTimeString('es-ES')}`);
+  mapSetInfo(`ðŸ‘® ${shown.length} en servicio Â· ðŸ‘¥ ${players.length} en el juego Â· ðŸš¨ ${calls.length} llamadas Â· ðŸ•’ ${new Date().toLocaleTimeString('es-ES')}`);
 
-  // Modo "cámara": recentrar en la unidad que se está siguiendo.
+  // Modo "cÃ¡mara": recentrar en la unidad que se estÃ¡ siguiendo.
   if (mapState.follow) {
     const p = players.find((x) => x.Player === mapState.follow);
     if (p) {
@@ -3583,7 +3598,7 @@ function mapRender() {
       mapShowSelected(p);
     } else {
       mapStopFollow(true);
-      mapSetInfo('⚠️ La unidad que seguías salió del servidor.');
+      mapSetInfo('âš ï¸ La unidad que seguÃ­as saliÃ³ del servidor.');
     }
   }
 }
@@ -3592,7 +3607,7 @@ function mapOpen(on) {
   mapState.open = !!on;
   if (on) {
     if (!erlc.key) {
-      mapSetInfo('⚠️ Falta la server-key: cargala en la pestaña ER:LC.');
+      mapSetInfo('âš ï¸ Falta la server-key: cargala en la pestaÃ±a ER:LC.');
     }
     if (!mapState.didFit) { mapFit(); mapState.didFit = true; }
     mapRender();
@@ -3604,7 +3619,7 @@ function wireMapa() {
   const vp = $('#map-viewport');
   if (!vp) return;
 
-  // El plano tiene el tamaño real de la imagen para ubicar los marcadores.
+  // El plano tiene el tamaÃ±o real de la imagen para ubicar los marcadores.
   const plane = $('#map-plane');
   if (plane) { plane.style.width = MAP_IMG_W + 'px'; plane.style.height = MAP_IMG_H + 'px'; }
 
@@ -3665,10 +3680,10 @@ function wireMapa() {
         const box = $('#map-selected');
         if (call && box) {
           box.innerHTML = `
-            <div class="ms-head"><strong>🚨 Llamada #${esc(String(call.CallNumber ?? '?'))}</strong>
-            <button class="btn btn-small" id="map-sel-close" type="button">✕</button></div>
+            <div class="ms-head"><strong>ðŸš¨ Llamada #${esc(String(call.CallNumber ?? '?'))}</strong>
+            <button class="btn btn-small" id="map-sel-close" type="button">âœ•</button></div>
             <div class="muted small">${esc(String(call.Description || 'Sin detalles'))}</div>
-            <div class="muted small">📍 ${esc(String(call.PositionDescriptor || '—'))} · Equipo: ${esc(String(call.Team || '—'))}</div>`;
+            <div class="muted small">ðŸ“ ${esc(String(call.PositionDescriptor || 'â€”'))} Â· Equipo: ${esc(String(call.Team || 'â€”'))}</div>`;
           box.classList.remove('hidden');
         }
       }
@@ -3690,9 +3705,9 @@ function wireMapa() {
       if (!p) return;
       mapState.follow = p.Player;
       const stop = $('#map-follow-stop');
-      if (stop) { stop.classList.remove('hidden'); stop.textContent = '🎥 ' + (p.Callsign || erlcPlayerName(p)) + ' ✕'; }
+      if (stop) { stop.classList.remove('hidden'); stop.textContent = 'ðŸŽ¥ ' + (p.Callsign || erlcPlayerName(p)) + ' âœ•'; }
       mapRender();
-      flash('🎥 Siguiendo a ' + (p.Callsign || erlcPlayerName(p)) + ' en el mapa');
+      flash('ðŸŽ¥ Siguiendo a ' + (p.Callsign || erlcPlayerName(p)) + ' en el mapa');
     }
   });
 
@@ -3700,10 +3715,10 @@ function wireMapa() {
 }
 
 // ============================================================
-// 19b. Acceso con contraseña + tecla global de pánico
+// 19b. Acceso con contraseÃ±a + tecla global de pÃ¡nico
 // ============================================================
 
-// Contraseña para entrar al MDT (se pide al abrir la app)
+// ContraseÃ±a para entrar al MDT (se pide al abrir la app)
 const CLAVE_INGRESO = 'LAAY';
 
 function wireLogin() {
@@ -3721,7 +3736,7 @@ function wireLogin() {
     if (rn && !rn.value) rn.value = saved.name;
     overlay.classList.add('hidden');
     applyRoleUI();
-    setTimeout(() => flash('🔓 Bienvenido de nuevo, ' + currentUserName), 700);
+    setTimeout(() => flash('ðŸ”“ Bienvenido de nuevo, ' + currentUserName), 700);
   } else {
     const rn = $('#radio-name');
     if (nameInput && rn && rn.value) nameInput.value = rn.value;
@@ -3735,7 +3750,7 @@ function wireLogin() {
       input.value = '';
       input.focus();
       overlay.classList.remove('shake');
-      void overlay.offsetWidth; // reinicia la animación de error
+      void overlay.offsetWidth; // reinicia la animaciÃ³n de error
       overlay.classList.add('shake');
       return;
     }
@@ -3753,7 +3768,7 @@ function wireLogin() {
     // Directo a la radio (vista principal)
     const home = document.querySelector('.tab[data-tab="radio"]');
     if (home) home.click();
-    flash('🔓 Bienvenido a la radio, ' + currentUserName);
+    flash('ðŸ”“ Bienvenido a la radio, ' + currentUserName);
   };
   $('#login-enter').addEventListener('click', entrar);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
@@ -3762,7 +3777,7 @@ function wireLogin() {
   const logout = $('#logout-btn');
   if (logout) {
     logout.addEventListener('click', () => {
-      if (!confirm('¿Cerrar sesión en esta PC? Tu nombre y rango quedan guardados para la próxima.')) return;
+      if (!confirm('Â¿Cerrar sesiÃ³n en esta PC? Tu nombre y rango quedan guardados para la prÃ³xima.')) return;
       clearSession();
       currentUserName = '';
       location.reload();
@@ -3787,18 +3802,18 @@ function loadPanicPrefs() {
   sendPanicConfig();
 }
 
-// Dispara la alerta de pánico: lo usan el botón, la tecla global y la radio flotante
-// (desde la radio flotante se pasa la ubicación escrita ahí).
+// Dispara la alerta de pÃ¡nico: lo usan el botÃ³n, la tecla global y la radio flotante
+// (desde la radio flotante se pasa la ubicaciÃ³n escrita ahÃ­).
 function dispararPanico(noteArg) {
   if (!Radio.state.connected) {
-    showRadioError('Conéctate al radio primero para poder pedir ayuda.');
+    showRadioError('ConÃ©ctate al radio primero para poder pedir ayuda.');
     return;
   }
   const fromOverlay = typeof noteArg === 'string';
   const note = (fromOverlay ? noteArg : ($('#panic-where').value || '')).trim();
   Radio.sendPanic(note);
   if (!fromOverlay) $('#panic-where').value = '';
-  flash('🆘 Enviando alerta a todo el CAD…');
+  flash('ðŸ†˜ Enviando alerta a todo el CADâ€¦');
 }
 
 // ============================================================
@@ -3841,7 +3856,7 @@ async function init() {
   renderMembers([]);
 
   linkPushSoon(); // si hay enlace configurado, el bot recibe el estado al arrancar
-  // Latido: mantiene el bot al día y despierta el hosting si estaba dormido.
+  // Latido: mantiene el bot al dÃ­a y despierta el hosting si estaba dormido.
   setInterval(() => {
     if (linkCfg.url && linkCfg.key && !document.hidden) linkPush();
   }, 90000);
@@ -3849,3 +3864,4 @@ async function init() {
 }
 
 init();
+

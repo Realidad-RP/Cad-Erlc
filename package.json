@@ -1,8 +1,8 @@
 {
   "name": "cad-erlc",
-  "productName": "CAD AYUNTAMIENTO Los Angeles",
-  "version": "0.2.0",
-  "description": "Radio de voz estilo TeamSpeak 3 para comunidades de rol (ER:LC)",
+  "productName": "Radio RLA RP",
+  "version": "1.0.4",
+  "description": "Radio / General / Departamento / RLA RP - Radio de voz estilo TeamSpeak",
   "main": "main.js",
   "author": "Comunidad CAD ER:LC",
   "license": "MIT",
@@ -24,7 +24,7 @@
   },
   "build": {
     "appId": "es.caderlc.app",
-    "productName": "CAD AYUNTAMIENTO Los Angeles",
+    "productName": "Radio RLA RP",
     "win": {
       "icon": "build/icon.png",
       "target": [

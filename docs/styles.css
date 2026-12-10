@@ -2066,3 +2066,7 @@ main { position: relative; z-index: 1; }
   .founder-sign { align-items: center; }
   .founder-avatar img { width: 160px; height: 160px; }
 }
+
+/* Discord link (ciudades) */
+.link-discord { display:block; text-align:center; margin: 0 0 10px; color:#8ea2ff; font-weight:800; letter-spacing:.08em; text-decoration:none; font-size:13px; }
+.link-discord:hover { color:#c7d2fe; text-decoration:underline; }

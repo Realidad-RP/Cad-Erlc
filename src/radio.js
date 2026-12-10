@@ -627,15 +627,18 @@
 
   function requestRelay(reason) {
     if (state.relay || !state.channel || !state.connected) return;
-    const now = Date.now();
-    // Si ya lo pedimos y el servidor no respondió, reintentamos cada 5 s.
-    if (state.relayRequested && now - state.relayRequestedAt < 5000) return;
-    state.relayRequested = true;
-    state.relayRequestedAt = now;
-    send({ type: 'relay-needed', reason: reason || '' });
+    // Activa el relay local de inmediato para no depender del servidor.
+    // Si la conexion directa termina conectando, disableRelay() lo apaga solo.
+    enableRelay(reason || 'Fallback automatico de audio.').catch(() => {
+      // Si no pudimos abrir el mic/relay local, pedimos el relay al servidor.
+      const now = Date.now();
+      if (state.relayRequested && now - state.relayRequestedAt < 5000) return;
+      state.relayRequested = true;
+      state.relayRequestedAt = now;
+      send({ type: 'relay-needed', reason: reason || '' });
+    });
     emit('relay-request', { reason: reason || '' });
   }
-
   // Vigilante del audio directo: si en unos segundos las PCs no se conectan
   // (o la conexión falla), pasa solo al relay. No hay botón que activar.
   function startAudioWatch(members) {
